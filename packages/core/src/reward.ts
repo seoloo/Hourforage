@@ -13,10 +13,12 @@ export function streakMultiplier(streak: number): number {
 
 /**
  * XP for hitting the committed target. Every extra 30-minute block in the
- * commitment raises the per-block reward, so bigger promises pay more.
+ * commitment raises the per-block reward, so bigger promises pay more. Targets
+ * are counted in fractional blocks (40 minutes = 4/3 blocks), so a 30-minute
+ * multiple pays exactly what whole blocks do. Mirrors app_private.settle_user_day.
  */
 export function commitmentXp(targetMinutes: number, streak: number): number {
-  const blocks = blocksFor(targetMinutes);
+  const blocks = targetMinutes / B.studyBlockMinutes;
   const tier = 1 + B.tierBonusPerExtraBlock * (blocks - 1);
   return Math.round(B.baseXpPerBlock * blocks * tier * streakMultiplier(streak));
 }

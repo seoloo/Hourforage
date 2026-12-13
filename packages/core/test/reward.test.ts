@@ -9,6 +9,13 @@ describe('commitmentXp', () => {
     expect(commitmentXp(120, 0)).toBe(520);
   });
 
+  it('counts targets off the 30-minute grid as fractional blocks', () => {
+    expect(commitmentXp(10, 0)).toBe(31);
+    expect(commitmentXp(20, 0)).toBe(64);
+    expect(commitmentXp(40, 0)).toBe(138);
+    expect(commitmentXp(80, 0)).toBe(311);
+  });
+
   it('applies a capped streak bonus', () => {
     expect(commitmentXp(30, 5)).toBe(110);
     expect(commitmentXp(30, 100)).toBe(130);

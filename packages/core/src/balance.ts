@@ -8,7 +8,9 @@
  */
 export const BALANCE = {
   studyBlockMinutes: 30,
-  minTargetMinutes: 30,
+  /** daily targets are entered in steps of this many minutes */
+  targetStepMinutes: 10,
+  minTargetMinutes: 10,
   maxTargetMinutes: 720,
 
   // reward on a successful day

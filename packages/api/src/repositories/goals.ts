@@ -124,7 +124,7 @@ export function createGoalRepository(sb: SupabaseClient) {
     /** Returns the game day from which the new target applies (never today, except the first time). */
     async setDailyTarget(goalId: string, targetMinutes: number): Promise<string> {
       if (!isValidTargetMinutes(targetMinutes)) {
-        throw new RangeError('target must be 30-minute blocks between 30 and 720');
+        throw new RangeError('target must be 10-minute steps between 10 and 720');
       }
       return unwrap<string>(
         await sb.rpc('set_daily_commitment', { p_goal: goalId, p_target_minutes: targetMinutes }),
