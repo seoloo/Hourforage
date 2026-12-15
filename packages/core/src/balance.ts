@@ -35,6 +35,10 @@ export const BALANCE = {
   bossRewardBaseXp: 300,
   bossRewardXpPerHour: 10,
   bossRewardXpCap: 3000,
+  // open boss (no exam date): half the reward, rare-or-better collectible
+  openBossRewardBaseXp: 150,
+  openBossRewardXpPerHour: 5,
+  openBossRewardXpCap: 1500,
   bossRageDays: 7,
 
   // penalty on a failed day

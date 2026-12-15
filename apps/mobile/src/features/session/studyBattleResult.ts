@@ -9,7 +9,8 @@ export interface StudyBattleResult {
   day: { remainingMinutes: number; goalCount: number } | null;
   raid: {
     status: BossStatus['status'];
-    daysLeft: number;
+    /** null for an open boss (no exam date) */
+    daysLeft: number | null;
     percent: number;
     remainingMinutes: number;
     checkpointRemaining: number;

@@ -1,5 +1,6 @@
 import type { BossStatus, TodayStatus } from '@rpg/api';
 import type { ImageSourcePropType } from 'react-native';
+import { bossName, dDayText } from '@/features/boss/bossLabels';
 import { BOSS, BOSS_ENRAGED, DAILY_BOSSES, DAILY_STAGES, OVERTIME_BOSSES, SCENE, STAGE } from '@/features/art/images';
 
 /**
@@ -105,14 +106,18 @@ function raidFoe(boss: BossStatus, clock: RaidClock, power: number): Foe {
   const extra = clock.goalId === boss.goalId ? clock.bossExtra : 0;
   const damage = boss.damageMinutes * 60 + extra;
   const left = Math.max(0, total - damage);
-  const daysLeft = boss.daysLeft > 0 ? `D-${boss.daysLeft}` : boss.daysLeft === 0 ? 'D-Day' : `D+${-boss.daysLeft}`;
+  const dDay = dDayText(boss.daysLeft);
   // past the planned hours the lord has no HP limit: it takes every blow until the goal is finished
+  // (an open lord, with no exam, falls in that day's settlement instead)
   const filled = left === 0;
+  const filledCaption = boss.deadline === null ? '계획 달성, 오늘 정산 때 처치' : '계획 달성, 목표를 끝내면 클리어';
   return {
     key: filled ? `raid-${boss.goalId}-endless` : `raid-${boss.goalId}`,
     kind: 'raid',
-    name: `시험의 군주 · ${boss.title}`,
-    caption: filled ? `${daysLeft} · 계획 달성, 목표를 끝내면 클리어` : `레이드 ${daysLeft} · ${Math.ceil(left / 3600)}시간 남음`,
+    name: `${bossName(boss.deadline)} · ${boss.title}`,
+    caption: filled
+      ? `${dDay ? `${dDay} · ` : ''}${filledCaption}`
+      : `레이드${dDay ? ` ${dDay}` : ''} · ${Math.ceil(left / 3600)}시간 남음`,
     fallLine: '계획 시간 달성!',
     image: boss.enraged ? BOSS_ENRAGED : BOSS,
     size: 1,

@@ -3,17 +3,20 @@ import type { BossStatus } from '@rpg/api';
 import { BOSS, BOSS_ENRAGED } from '@/features/art/images';
 import { StatBar } from '@/features/character/StatBar';
 import { formatDay, formatMinutes } from '@/lib/format';
+import { bossName, dDayText, rewardItemText } from './bossLabels';
 
-function dDay(daysLeft: number): string {
-  if (daysLeft > 0) return `D-${daysLeft}`;
-  return daysLeft === 0 ? 'D-Day' : `D+${-daysLeft}`;
-}
-
-/** Boss HP = planned study hours left. Damage is computed by the server. */
+/**
+ * Boss HP = planned study hours left. Damage is computed by the server.
+ * An exam boss (시험의 군주) waits for the goal to be finished; an open boss
+ * (시간의 군주, no exam date) falls in the settlement of the day its hours fill.
+ */
 export function BossCard({ boss, compact = false }: { boss: BossStatus; compact?: boolean }) {
   const hoursLeft = Math.max(0, Math.ceil((boss.totalMinutes - boss.damageMinutes) / 60));
   const hoursTotal = Math.round(boss.totalMinutes / 60);
   const raging = boss.status === 'active' && boss.enraged;
+  const open = boss.deadline === null;
+  const name = `${boss.round > 1 ? `${boss.round}번째 ` : ''}${bossName(boss.deadline)}`;
+  const dDay = dDayText(boss.daysLeft);
 
   return (
     <View style={[styles.card, raging ? styles.cardRage : null]}>
@@ -21,17 +24,21 @@ export function BossCard({ boss, compact = false }: { boss: BossStatus; compact?
         source={raging ? BOSS_ENRAGED : BOSS}
         style={[compact ? styles.imageSmall : styles.image, boss.status === 'fled' ? styles.faded : null]}
         resizeMode="contain"
-        accessibilityLabel={raging ? '분노한 시험의 군주' : '시험의 군주'}
+        accessibilityLabel={raging ? `분노한 ${name}` : name}
       />
       <View style={styles.body}>
         <Text style={styles.title}>
-          시험의 군주 · {boss.title} <Text style={styles.dday}>{dDay(boss.daysLeft)}</Text>
+          {name} · {boss.title}
+          {dDay ? <Text style={styles.dday}> {dDay}</Text> : null}
         </Text>
 
         {boss.status === 'active' ? (
           <>
             <StatBar label="보스 HP (남은 시간)" value={hoursLeft} max={hoursTotal} color="#7c3aed" />
-            {hoursLeft === 0 ? (
+            {hoursLeft === 0 && open ? (
+              <Text style={styles.win}>계획 시간을 채웠어요. 오늘 정산 때 처치되고 보상을 받습니다.</Text>
+            ) : null}
+            {hoursLeft === 0 && !open ? (
               <Text style={styles.win}>
                 계획 시간을 채웠어요. 공부는 계속 이어지고, 목표를 "합격·달성"으로 끝내면 클리어됩니다.
                 {boss.rewardXp > 0 ? ' (처치 보상은 이미 받았어요)' : ''}
@@ -42,19 +49,23 @@ export function BossCard({ boss, compact = false }: { boss: BossStatus; compact?
             ) : null}
           </>
         ) : boss.status === 'defeated' ? (
-          <Text style={styles.win}>✓ 처치 완료 · XP +{boss.rewardXp.toLocaleString()} · 에픽 이상 수집품 획득</Text>
+          <Text style={styles.win}>
+            ✓ 처치 완료 · XP +{boss.rewardXp.toLocaleString()} · {rewardItemText(boss.deadline)} 획득
+          </Text>
         ) : (
           <Text style={styles.muted}>✗ 시험일까지 쓰러뜨리지 못해 보스가 도주했습니다.</Text>
         )}
 
         {!compact ? (
           <Text style={styles.muted}>
-            {formatDay(boss.deadline)}까지 {formatMinutes(boss.totalMinutes)} · 지금까지 {formatMinutes(boss.damageMinutes)}
+            {boss.deadline ? `${formatDay(boss.deadline)}까지 ` : '총 '}
+            {formatMinutes(boss.totalMinutes)} · 지금까지 {formatMinutes(boss.damageMinutes)}
           </Text>
         ) : null}
         {!compact && boss.pending ? (
           <Text style={styles.muted}>
-            {formatDay(boss.pending.effectiveFrom)}부터: {formatDay(boss.pending.deadline)}까지{' '}
+            {formatDay(boss.pending.effectiveFrom)}부터:{' '}
+            {boss.pending.deadline ? `${formatDay(boss.pending.deadline)}까지 ` : '총 '}
             {formatMinutes(boss.pending.totalMinutes)}
           </Text>
         ) : null}

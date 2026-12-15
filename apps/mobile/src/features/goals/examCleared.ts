@@ -6,5 +6,10 @@ import type { BossStatus } from '@rpg/api';
  * leaves today at once. Only a hint for the screen; the server decides.
  */
 export function examCleared(boss: BossStatus): boolean {
-  return boss.status === 'active' && boss.daysLeft <= 0 && boss.damageMinutes >= boss.totalMinutes;
+  return (
+    boss.status === 'active' &&
+    boss.daysLeft !== null &&
+    boss.daysLeft <= 0 &&
+    boss.damageMinutes >= boss.totalMinutes
+  );
 }

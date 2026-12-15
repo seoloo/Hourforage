@@ -9,15 +9,19 @@ export interface BossStatus {
   title: string;
   status: BossStatusKind;
   startedOn: string;
-  deadline: string;
+  /** Exam day; null for an open boss (시간의 군주: total hours only). */
+  deadline: string | null;
   totalMinutes: number;
   damageMinutes: number;
-  daysLeft: number;
+  /** Days to the exam; null for an open boss. */
+  daysLeft: number | null;
   enraged: boolean;
   rewardXp: number;
   rewardCollectible: string | null;
+  /** How many bosses this goal has had, this one included (open bosses can be summoned again). */
+  round: number;
   /** An easier plan waiting to apply from a later game day. */
-  pending: { effectiveFrom: string; deadline: string; totalMinutes: number } | null;
+  pending: { effectiveFrom: string; deadline: string | null; totalMinutes: number } | null;
 }
 
 interface BossRow {
@@ -25,14 +29,15 @@ interface BossRow {
   title: string;
   status: BossStatusKind;
   started_on: string;
-  deadline: string;
+  deadline: string | null;
   total_minutes: number;
   damage_minutes: number;
-  days_left: number;
+  days_left: number | null;
   enraged: boolean;
   reward_xp: number;
   reward_collectible: string | null;
-  pending: { effective_from: string; deadline: string; total_minutes: number } | null;
+  round: number;
+  pending: { effective_from: string; deadline: string | null; total_minutes: number } | null;
 }
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -54,6 +59,7 @@ export function createBossRepository(sb: SupabaseClient) {
         enraged: r.enraged,
         rewardXp: r.reward_xp,
         rewardCollectible: r.reward_collectible,
+        round: r.round,
         pending: r.pending
           ? {
               effectiveFrom: r.pending.effective_from,
@@ -64,9 +70,12 @@ export function createBossRepository(sb: SupabaseClient) {
       }));
     },
 
-    /** Returns the game day the plan applies from (today if harder, else tomorrow). */
-    async setPlan(goalId: string, deadline: string, totalHours: number): Promise<string> {
-      if (!ISO_DAY.test(deadline)) throw new RangeError('deadline must be YYYY-MM-DD');
+    /**
+     * Summons or re-plans the goal's boss; deadline null = open boss (no exam).
+     * Returns the game day the plan applies from (today if harder, else tomorrow).
+     */
+    async setPlan(goalId: string, deadline: string | null, totalHours: number): Promise<string> {
+      if (deadline !== null && !ISO_DAY.test(deadline)) throw new RangeError('deadline must be YYYY-MM-DD');
       if (
         !Number.isInteger(totalHours) ||
         totalHours < BALANCE.bossMinHours ||

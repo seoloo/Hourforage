@@ -5,6 +5,7 @@ import { TrailBar } from '@/features/raid/TrailBar';
 import { NATIVE } from '@/features/scene/motion';
 import { GameButton } from '@/features/theme/GameButton';
 import { C, F, G, frame, titled } from '@/features/theme/theme';
+import { dDayText } from '@/features/boss/bossLabels';
 import { formatMinutes } from '@/lib/format';
 import { FIRST_CHECKPOINT_PERCENT, type StudyBattleResult } from './studyBattleResult';
 
@@ -63,10 +64,14 @@ function DailyProgress({ day, goal }: { day: NonNullable<StudyBattleResult['day'
 function RaidProgress({ raid }: { raid: NonNullable<StudyBattleResult['raid']> }) {
   const { status, remainingMinutes, checkpointRemaining } = raid;
   let detail: string;
-  if (status === 'defeated') detail = '시험의 군주 처치';
-  else if (status === 'fled') detail = '시험의 군주 도주';
-  else if (remainingMinutes === 0) detail = '계획 시간 달성 · 목표를 끝내면 클리어됩니다.';
-  else if (checkpointRemaining > 0) {
+  const lord = raid.daysLeft === null ? '시간의 군주' : '시험의 군주';
+  if (status === 'defeated') detail = `${lord} 처치`;
+  else if (status === 'fled') detail = `${lord} 도주`;
+  else if (remainingMinutes === 0) {
+    detail = raid.daysLeft === null
+      ? '계획 시간 달성 · 오늘 정산 때 처치됩니다.'
+      : '계획 시간 달성 · 목표를 끝내면 클리어됩니다.';
+  } else if (checkpointRemaining > 0) {
     detail = `첫 관문 ${FIRST_CHECKPOINT_PERCENT}% · 갑옷 파괴까지 ${formatMinutes(checkpointRemaining)}`;
   }
   else detail = `갑옷 파괴 · 처치까지 ${formatMinutes(remainingMinutes)}`;
@@ -75,7 +80,8 @@ function RaidProgress({ raid }: { raid: NonNullable<StudyBattleResult['raid']> }
     <View style={styles.section}>
       <View style={styles.row}>
         <Text style={styles.label}>
-          시험 레이드{status === 'active' ? ` · ${raid.daysLeft > 0 ? `D-${raid.daysLeft}` : 'D-Day'}` : ''}
+          {raid.daysLeft === null ? '보스 레이드' : '시험 레이드'}
+          {status === 'active' && raid.daysLeft !== null ? ` · ${dDayText(raid.daysLeft) ?? ''}` : ''}
         </Text>
         <Text style={styles.value}>{raid.percent}%</Text>
       </View>
@@ -120,7 +126,7 @@ function CheckpointBanner() {
       </View>
       <View style={styles.bannerCopy}>
         <Text style={styles.bannerTitle}>첫 관문 돌파</Text>
-        <Text style={styles.detail}>시험의 군주 갑옷을 파괴했습니다.</Text>
+        <Text style={styles.detail}>군주의 갑옷을 파괴했습니다.</Text>
       </View>
     </View>
   );

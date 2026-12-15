@@ -2,23 +2,25 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import { daysBetween } from '@rpg/core';
 import type { Conquest } from '@rpg/api';
 import { BOSS, RARITY_COLOR, RARITY_LABEL } from '@/features/art/images';
+import { bossName } from '@/features/boss/bossLabels';
 import { formatDay, formatMinutes } from '@/lib/format';
 import { useConquests } from './useConquests';
 
 const GOLD = '#a8875a';
 
-/** The exam lord's line on a record card. */
+/** The lord's line on a record card (시험의 군주 or 시간의 군주). */
 function bossLine(c: Conquest, boss: NonNullable<Conquest['boss']>): string {
+  const lord = bossName(boss.deadline);
   const plan = boss.totalMinutes !== null ? ` · 계획 ${formatMinutes(boss.totalMinutes)}` : '';
   switch (boss.status) {
     case 'defeated':
-      return `시험의 군주 처치${plan} · +${boss.rewardXp} XP`;
+      return `${lord} 처치${plan} · +${boss.rewardXp} XP`;
     case 'fled':
-      return `시험의 군주 도주${plan}`;
+      return `${lord} 도주${plan}`;
     default:
       // still standing: an achieved goal is judged by tonight's settlement
-      if (c.status === 'archived') return `시험의 군주 전투 포기${plan}`;
-      return c.finishing ? `시험의 군주 오늘 정산에서 판정${plan}` : `시험의 군주 미처치${plan}`;
+      if (c.status === 'archived') return `${lord} 전투 포기${plan}`;
+      return c.finishing ? `${lord} 오늘 정산에서 판정${plan}` : `${lord} 미처치${plan}`;
   }
 }
 

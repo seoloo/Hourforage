@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { bossPlanAppliesToday, bossRewardXp, isBossEnraged } from '../src/boss';
+import {
+  bossPlanAppliesToday,
+  bossRewardXp,
+  canChangeBossPlan,
+  isBossEnraged,
+  openBossRewardXp,
+  planRewardXp,
+} from '../src/boss';
 
 describe('bossRewardXp', () => {
   it('pays 300 + 10 per planned hour, capped at 3000', () => {
@@ -34,5 +41,28 @@ describe('isBossEnraged', () => {
   });
   it('stays calm within 7 days when on pace', () => {
     expect(isBossEnraged({ startedOn: '2026-12-01', today: '2026-12-25', plan, damageMinutes: 90 * 60 })).toBe(false);
+  });
+});
+
+describe('open boss (no exam date)', () => {
+  const open = { deadline: null, totalMinutes: 6000 };
+  it('pays half: 150 + 5 per planned hour, capped at 1500', () => {
+    expect(openBossRewardXp(10 * 60)).toBe(200);
+    expect(openBossRewardXp(100 * 60)).toBe(650);
+    expect(openBossRewardXp(1000 * 60)).toBe(1500);
+    expect(planRewardXp(open)).toBe(650);
+    expect(planRewardXp({ deadline: '2027-01-10', totalMinutes: 6000 })).toBe(1300);
+  });
+  it('more hours or an added exam date applies today, fewer hours tomorrow', () => {
+    expect(bossPlanAppliesToday(open, { deadline: null, totalMinutes: 7200 })).toBe(true);
+    expect(bossPlanAppliesToday(open, { deadline: '2027-01-10', totalMinutes: 6000 })).toBe(true);
+    expect(bossPlanAppliesToday(open, { deadline: null, totalMinutes: 3000 })).toBe(false);
+  });
+  it('an exam boss keeps its exam date', () => {
+    expect(canChangeBossPlan({ deadline: '2027-01-10', totalMinutes: 6000 }, open)).toBe(false);
+    expect(canChangeBossPlan(open, { deadline: '2027-01-10', totalMinutes: 6000 })).toBe(true);
+  });
+  it('never rages', () => {
+    expect(isBossEnraged({ startedOn: '2026-12-01', today: '2026-12-25', plan: open, damageMinutes: 0 })).toBe(false);
   });
 });

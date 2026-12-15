@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { BALANCE, addDays, bossRewardXp, commitmentXp, settleGoalDay } from '@rpg/core';
+import { BALANCE, addDays, commitmentXp, settleGoalDay } from '@rpg/core';
 import { errorText } from '@rpg/api';
 import { api } from '@/lib/api';
+import { bossName, rewardText } from '@/features/boss/bossLabels';
 import { formatDay, formatMinutes } from '@/lib/format';
 import { TargetPicker } from './TargetPicker';
 
@@ -11,10 +12,13 @@ const TITLE_MAX = 80;
 
 /**
  * The one place to add a goal: a name and a daily promise (it counts from
- * today, the server decides), and, when there is an exam date, the exam boss
- * in the same step. If the boss step fails the goal still exists and its card
- * offers "보스 소환" to retry.
+ * today, the server decides), and its boss in the same step: the exam boss
+ * with an exam date, the open boss (시간의 군주) with total hours only, or none.
+ * If the boss step fails the goal still exists and its card offers "보스 소환"
+ * to retry.
  */
+
+type BossMode = 'exam' | 'open' | 'none';
 export function NewGoalForm({
   localDay,
   minutesLeftInDay,
@@ -28,7 +32,9 @@ export function NewGoalForm({
 }) {
   const [title, setTitle] = useState('');
   const [target, setTarget] = useState(60);
-  const [exam, setExam] = useState(true);
+  const [mode, setMode] = useState<BossMode>('exam');
+  const exam = mode === 'exam';
+  const withBoss = mode !== 'none';
   const [deadline, setDeadline] = useState('');
   const [hours, setHours] = useState('');
   const [busy, setBusy] = useState(false);
@@ -42,7 +48,9 @@ export function NewGoalForm({
   const validDate = ISO_DAY.test(deadline) && deadline >= earliest;
   const failHp = settleGoalDay({ targetMinutes: target, studiedMinutes: 0, streak: 0, maxHp: BALANCE.baseMaxHp }).hpDelta;
   const tight = target > minutesLeftInDay;
-  const ready = name.length > 0 && name.length <= TITLE_MAX && (!exam || (validHours && validDate)) && !busy;
+  const ready =
+    name.length > 0 && name.length <= TITLE_MAX && (!withBoss || (validHours && (!exam || validDate))) && !busy;
+  const plan = { deadline: exam ? deadline : null, totalMinutes: hoursNum * 60 };
 
   const save = async () => {
     setBusy(true);
@@ -51,10 +59,10 @@ export function NewGoalForm({
       const goal = await api.goals.create({ title: name, kind: 'certification', ...(exam ? { targetDate: deadline } : {}) });
       created = true;
       await api.goals.setDailyTarget(goal.id, target);
-      if (exam) await api.bosses.setPlan(goal.id, deadline, hoursNum);
+      if (withBoss) await api.bosses.setPlan(goal.id, exam ? deadline : null, hoursNum);
       setMessage(
-        exam
-          ? `'${goal.title}' 추가 · 시험의 군주 소환 완료. 홈에서 공부를 시작하세요.`
+        withBoss
+          ? `'${goal.title}' 추가 · ${bossName(plan.deadline)} 소환 완료. 홈에서 공부를 시작하세요.`
           : `'${goal.title}' 추가 완료. 오늘부터 하루 ${formatMinutes(target)}입니다.`,
       );
       setTitle('');
@@ -93,20 +101,32 @@ export function NewGoalForm({
         {tight ? ' — 오늘 안에 못 채워요. 내일 아침에 추가하세요.' : ''}
       </Text>
 
-      <Text style={styles.step}>3. 시험일이 있나요?</Text>
+      <Text style={styles.step}>3. 어떤 보스와 싸울까요?</Text>
       <View style={styles.choice}>
-        <Choice label="있어요 · 보스 소환" on={exam} onPress={() => setExam(true)} />
-        <Choice label="없어요" on={!exam} onPress={() => setExam(false)} />
+        <Choice label="시험의 군주" on={mode === 'exam'} onPress={() => setMode('exam')} />
+        <Choice label="시간의 군주" on={mode === 'open'} onPress={() => setMode('open')} />
+        <Choice label="나중에" on={mode === 'none'} onPress={() => setMode('none')} />
       </View>
-      {exam ? (
+      <Text style={styles.note}>
+        {mode === 'exam'
+          ? '시험일이 있으면: 시험일까지 정한 시간을 채우는 보스. 못 채우면 도주합니다.'
+          : mode === 'open'
+            ? '시험일이 없으면: 정한 시간을 다 채운 날 쓰러지는 보스. 마감·도주가 없고, 쓰러지면 다음 보스를 또 부를 수 있어요.'
+            : '보스는 나중에 목표 카드에서 소환할 수 있어요. 요일 보스는 그대로 나옵니다.'}
+      </Text>
+      {withBoss ? (
         <View style={styles.exam}>
-          <Text style={styles.label}>시험일 (YYYY-MM-DD, {formatDay(earliest)} 이후)</Text>
-          <TextInput style={styles.input} placeholder={earliest} value={deadline} onChangeText={setDeadline} />
-          {ISO_DAY.test(deadline) && !validDate ? (
-            <Text style={styles.warn}>시험일은 오늘부터 {BALANCE.bossMinDays}일 이후여야 합니다.</Text>
+          {exam ? (
+            <>
+              <Text style={styles.label}>시험일 (YYYY-MM-DD, {formatDay(earliest)} 이후)</Text>
+              <TextInput style={styles.input} placeholder={earliest} value={deadline} onChangeText={setDeadline} />
+              {ISO_DAY.test(deadline) && !validDate ? (
+                <Text style={styles.warn}>시험일은 오늘부터 {BALANCE.bossMinDays}일 이후여야 합니다.</Text>
+              ) : null}
+            </>
           ) : null}
           <Text style={styles.label}>
-            시험까지 필요한 총 공부 시간 ({BALANCE.bossMinHours}~{BALANCE.bossMaxHours}시간)
+            {exam ? '시험까지 필요한' : '처치에 필요한'} 총 공부 시간 ({BALANCE.bossMinHours}~{BALANCE.bossMaxHours}시간)
           </Text>
           <TextInput
             style={styles.input}
@@ -116,8 +136,8 @@ export function NewGoalForm({
             onChangeText={setHours}
           />
           <Text style={styles.note}>
-            남은 공부 시간이 시험의 군주 HP가 됩니다.
-            {validHours ? ` 처치 보상: XP +${bossRewardXp(hoursNum * 60).toLocaleString()} · 에픽 이상 수집품` : ''}
+            남은 공부 시간이 {bossName(plan.deadline)} HP가 됩니다.
+            {validHours ? ` 처치 보상: ${rewardText(plan)}` : ''}
           </Text>
         </View>
       ) : null}
@@ -130,7 +150,7 @@ export function NewGoalForm({
           onPress={() => void save()}
           style={[styles.button, styles.primary, !ready && styles.disabled]}
         >
-          <Text style={[styles.buttonText, styles.onPrimary]}>{exam ? '목표 추가 · 보스 소환' : '목표 추가'}</Text>
+          <Text style={[styles.buttonText, styles.onPrimary]}>{withBoss ? '목표 추가 · 보스 소환' : '목표 추가'}</Text>
         </Pressable>
         <Pressable accessibilityRole="button" onPress={onCancel} style={styles.button}>
           <Text style={styles.buttonText}>닫기</Text>

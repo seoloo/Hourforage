@@ -65,7 +65,7 @@ export default function GoalHubScreen() {
       ) : (
         <Pressable accessibilityRole="button" onPress={() => setAdding(true)} style={styles.addButton}>
           <Text style={styles.addText}>＋ 새 목표 추가</Text>
-          <Text style={styles.addHint}>시험일이 있으면 시험의 군주도 함께 소환돼요</Text>
+          <Text style={styles.addHint}>시험일이 있으면 시험의 군주, 없으면 시간의 군주를 함께 소환해요</Text>
         </Pressable>
       )}
       {error ? <Text style={styles.error}>{error}</Text> : null}

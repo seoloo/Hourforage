@@ -28,6 +28,7 @@ const FAKE_BOSS: BossStatus = {
   damageMinutes: 37 * 60,
   daysLeft: 6,
   enraged: false,
+  round: 1,
   rewardXp: 1300,
   rewardCollectible: null,
   pending: null,

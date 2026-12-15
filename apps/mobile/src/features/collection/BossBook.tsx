@@ -21,6 +21,7 @@ const LORD: BossEntry[] = [
     name: '분노한 시험의 군주',
     when: `등장 후 ${LORD_RAGE_MINUTES}분 더 공부하거나 시험 7일 전 진도가 늦으면`,
   },
+  { key: 'lord-open', image: BOSS, name: '시간의 군주', when: '시험일 없는 목표의 보스 · 정한 시간을 다 채우면 처치' },
 ];
 const DAILY: BossEntry[] = DAILY_BOSSES.map((b, i) => ({
   key: `daily-${i}`,
@@ -68,7 +69,7 @@ function Section({ title, note, bosses }: { title: string; note: string; bosses:
 export function BossBook() {
   return (
     <View style={styles.root}>
-      <Section title="시험의 군주" note="목표에 시험일을 정하면 나타나는 최종 보스." bosses={LORD} />
+      <Section title="군주" note="목표에 소환하는 최종 보스. 시험일이 있으면 시험의 군주, 없으면 시간의 군주." bosses={LORD} />
       <Section title="오늘의 보스" note="요일마다 바뀌는 보스. HP는 그날 약속한 공부 시간." bosses={DAILY} />
       <Section
         title="추가 전투"

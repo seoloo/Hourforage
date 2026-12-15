@@ -1,7 +1,8 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { BossStatus, Goal, TodayStatus } from '@rpg/api';
-import { bossRewardXp } from '@rpg/core';
+import { planRewardXp } from '@rpg/core';
+import { bossName, dDayText } from '@/features/boss/bossLabels';
 import { RAID_ICON, collectibleImage } from '@/features/art/images';
 import { DetoxCard } from '@/features/detox/DetoxCard';
 import type { DetoxState } from '@/features/detox/useDetox';
@@ -95,7 +96,8 @@ function TodayRows({ goals, resting, today, bosses, activeGoalId, selectedGoalId
         const target = p?.targetMinutes ?? 0;
         const studied = p?.studiedMinutes ?? 0;
         const remaining = p?.remainingMinutes ?? 0;
-        const dDay = boss ? ` · 보스 ${boss.daysLeft > 0 ? `D-${boss.daysLeft}` : 'D-Day'}` : '';
+        const bossTag = boss ? dDayText(boss.daysLeft) : null;
+        const dDay = boss ? ` · 보스 ${bossTag ?? `${Math.ceil(Math.max(0, boss.totalMinutes - boss.damageMinutes) / 60)}시간 남음`}` : '';
         const note = !p
           ? '오늘 할당량 없음'
           : remaining > 0
@@ -177,7 +179,7 @@ function RaidRows({ bosses }: { bosses: BossStatus[] | null }) {
   if (active.length === 0) {
     return (
       <View style={styles.empty}>
-        <Text style={styles.line}>시험일과 필요한 공부 시간을 정하면 시험 보스가 나타납니다.</Text>
+        <Text style={styles.line}>필요한 총 공부 시간을 정하면 보스가 나타납니다. 시험일이 없어도 돼요.</Text>
         <GameButton label="보스 소환" tone="yellow" onPress={() => router.push('/boss')} />
       </View>
     );
@@ -189,14 +191,16 @@ function RaidRows({ bosses }: { bosses: BossStatus[] | null }) {
         key={b.goalId}
         icon={RAID_ICON}
         tone="orange"
-        title={`시험의 군주 · ${b.title}`}
-        side={b.daysLeft > 0 ? `시험 D-${b.daysLeft}` : b.daysLeft === 0 ? '시험 D-Day' : `시험 D+${-b.daysLeft}`}
+        title={`${bossName(b.deadline)} · ${b.title}`}
+        side={dDayText(b.daysLeft) ? `시험 ${dDayText(b.daysLeft)}` : `총 ${Math.round(b.totalMinutes / 60)}시간`}
         ratio={b.totalMinutes > 0 ? left / b.totalMinutes : 0}
         barColor={C.hp}
         note={
           left > 0
-            ? `남은 HP ${Math.ceil(left / 60)}시간 · ${b.rewardXp > 0 ? '처치 보상 받음' : `처치 보상 +${bossRewardXp(b.totalMinutes).toLocaleString('ko-KR')} XP`}${b.enraged ? ' · 분노' : ''}`
-            : '계획 시간 달성 · 목표를 끝내면 클리어'
+            ? `남은 HP ${Math.ceil(left / 60)}시간 · ${b.rewardXp > 0 ? '처치 보상 받음' : `처치 보상 +${planRewardXp(b).toLocaleString('ko-KR')} XP`}${b.enraged ? ' · 분노' : ''}`
+            : b.deadline === null
+              ? '계획 시간 달성 · 오늘 정산 때 처치'
+              : '계획 시간 달성 · 목표를 끝내면 클리어'
         }
         button={<GameButton label="보기" tone="yellow" onPress={() => router.push('/boss')} />}
       />
