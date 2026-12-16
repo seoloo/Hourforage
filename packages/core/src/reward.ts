@@ -51,17 +51,21 @@ export function comboBonusXp(sessions: readonly (readonly boolean[])[]): number 
  * many goals. Success needs every goal at its own target. The reward is the
  * commitment XP of the summed targets (at most maxTargetMinutes, so more goals
  * never pay more than one could), overtime over all goals and the day's combo.
- * A failure costs the base damage once plus the missed blocks of all goals.
- * There is no partial credit. Mirrors app_private.settle_user_day.
+ * A failure costs the base damage once plus the missed blocks of all goals,
+ * scaled by the missed goals' share of the day's promise (their summed targets
+ * over all targets, rounded up), so kept goals soften it; one goal or every goal
+ * missed costs the full amount. No XP on a failed day. Mirrors app_private.settle_user_day.
  */
 export function settleDay(input: DayInput): GoalDayResult {
   const { goals, streak } = input;
   let target = 0;
   let missing = 0;
+  let failed = 0;
   let over = 0;
   for (const g of goals) {
     target += g.targetMinutes;
     missing += Math.max(g.targetMinutes - g.studiedMinutes, 0);
+    if (g.studiedMinutes < g.targetMinutes) failed += g.targetMinutes;
     over += Math.max(g.studiedMinutes - g.targetMinutes, 0);
   }
   const success = missing === 0;
@@ -81,10 +85,11 @@ export function settleDay(input: DayInput): GoalDayResult {
   }
 
   const missedBlocks = Math.ceil(missing / B.studyBlockMinutes);
+  const fullDamage = B.failBaseDamage + B.failDamagePerMissedBlock * missedBlocks;
   return {
     success,
     xpDelta: 0,
-    hpDelta: -(B.failBaseDamage + B.failDamagePerMissedBlock * missedBlocks),
+    hpDelta: -Math.ceil((fullDamage * failed) / target),
     missedBlocks,
     overtimeBlocks: 0,
     comboXp: 0,

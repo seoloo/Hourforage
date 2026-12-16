@@ -60,12 +60,22 @@ const L = '51515151-0000-0000-0000-000000000002';
 await setupUser(L, [180, 0, 45]);
 await db.query('select app_private.settle_due_days()');
 const l = await events(L);
-// missing 0 + 60 + 15 = 75 minutes: 3 blocks
+// missing 0 + 60 + 15 = 75 minutes: 3 blocks; two of three 60-minute goals short
 check('one day_fail event', l.length === 1 && l[0].reason === 'day_fail', l);
-check('base damage once plus all missed blocks: -55', l[0]?.hp_delta === -(10 + 15 * 3) && l[0].xp_delta === 0, l[0]);
+check('-(10 + 15 * 3) scaled by the missed share 120/180: -37', l[0]?.hp_delta === -37 && l[0].xp_delta === 0, l[0]);
 check('no collectible on failure', (await db.query('select count(*)::int n from public.user_collectibles where user_id = $1', [L])).rows[0].n === 0);
 const ld = await dayDetail(L);
 check('history: two goals short, 75 minutes missing', ld?.failed_goals === 2 && ld.missing_minutes === 75, ld);
 const lc = (await db.query('select combo_xp from public.day_settlements where user_id = $1', [L])).rows;
 check('no combo stored on a failed day, not even for the goal that was met', lc.length === 3 && lc.every((r) => r.combo_xp === 0), lc);
+// --- scaled failure damage (20261216120000): only the missed goals' share
+const M = '51515151-0000-0000-0000-000000000003';
+await setupUser(M, [60, 60, 0]);
+const A = '51515151-0000-0000-0000-000000000004';
+await setupUser(A, [0, 0, 0]);
+await db.query('select app_private.settle_due_days()');
+const m = await events(M);
+check('one of three goals empty: -(10 + 15 * 2) * 60 / 180 = -13.3 -> -14', m[0]?.reason === 'day_fail' && m[0].hp_delta === -14, m);
+const a = await events(A);
+check('every goal empty: full damage -(10 + 15 * 6) = -100', a[0]?.hp_delta === -100, a);
 done();

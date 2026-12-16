@@ -110,7 +110,28 @@ describe('settleDay', () => {
     expect(r.success).toBe(false);
     expect(r.xpDelta).toBe(0);
     expect(r.missedBlocks).toBe(2);
-    expect(r.hpDelta).toBe(-(10 + 15 * 2));
+    // half of the promise missed: half of -(10 + 15 * 2)
+    expect(r.hpDelta).toBe(-20);
+  });
+
+  it('scales the damage by the missed goals share of the promise', () => {
+    const r = settleDay({
+      goals: [
+        { targetMinutes: 30, studiedMinutes: 30 },
+        { targetMinutes: 30, studiedMinutes: 35 },
+        { targetMinutes: 30, studiedMinutes: 0 },
+      ],
+      streak: 4,
+      maxHp: 100,
+    });
+    // -(10 + 15) * 30 / 90 = -8.3, rounded up to 9
+    expect(r.success).toBe(false);
+    expect(r.xpDelta).toBe(0);
+    expect(r.hpDelta).toBe(-9);
+  });
+
+  it('keeps the full damage for a single goal', () => {
+    expect(settleGoalDay({ targetMinutes: 60, studiedMinutes: 40, streak: 0, maxHp: 100 }).hpDelta).toBe(-25);
   });
 
   it('charges the base damage once, with the missed blocks of all goals', () => {
@@ -123,7 +144,7 @@ describe('settleDay', () => {
       streak: 0,
       maxHp: 100,
     });
-    // 60 + 60 + 15 = 135 minutes missing: 5 blocks
+    // 60 + 60 + 15 = 135 minutes missing: 5 blocks, every goal short: full damage
     expect(r.hpDelta).toBe(-(10 + 15 * 5));
   });
 
