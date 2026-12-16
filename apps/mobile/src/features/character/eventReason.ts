@@ -10,9 +10,10 @@ function wholeDayReason(success: boolean, d: StatEventDetail): string {
   const head = success ? (n > 1 ? `목표 ${n}개 모두 달성` : '목표 달성') : n > 1 ? `목표 ${n}개 중 ${d.failedGoals ?? 0}개 미달` : '목표 미달';
   if (d.targetMinutes == null || d.studiedMinutes == null) return head;
   const missing = d.missingMinutes ?? 0;
+  const partial = !success && n > 1 && (d.failedGoals ?? 0) < n ? ' · 채운 목표만큼 XP 절반' : '';
   return `${head} · 약속 ${formatMinutes(d.targetMinutes)} 중 ${formatMinutes(d.studiedMinutes)} 공부${
     missing > 0 ? ` (${formatMinutes(missing)} 부족)` : ''
-  }`;
+  }${partial}`;
 }
 
 /** One Korean sentence on why this XP/HP change happened, or null when there is nothing to add. */

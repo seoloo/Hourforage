@@ -54,7 +54,9 @@ export function comboBonusXp(sessions: readonly (readonly boolean[])[]): number 
  * A failure costs the base damage once plus the missed blocks of all goals,
  * scaled by the missed goals' share of the day's promise (their summed targets
  * over all targets, rounded up), so kept goals soften it; one goal or every goal
- * missed costs the full amount. No XP on a failed day. Mirrors app_private.settle_user_day.
+ * missed costs the full amount. The goals kept still earn partialXpPercent of the
+ * commitment XP for their share of the promise (no overtime, combo, HP regen or
+ * collectible). Mirrors app_private.settle_user_day.
  */
 export function settleDay(input: DayInput): GoalDayResult {
   const { goals, streak } = input;
@@ -69,6 +71,7 @@ export function settleDay(input: DayInput): GoalDayResult {
     over += Math.max(g.studiedMinutes - g.targetMinutes, 0);
   }
   const success = missing === 0;
+  const fullXp = commitmentXp(Math.min(target, B.maxTargetMinutes), streak);
 
   if (success) {
     const overtimeBlocks = Math.min(blocksFor(over), B.overtimeBlockCap);
@@ -76,7 +79,7 @@ export function settleDay(input: DayInput): GoalDayResult {
     return {
       success,
       xpDelta:
-        commitmentXp(Math.min(target, B.maxTargetMinutes), streak) + overtimeBlocks * B.overtimeXpPerBlock + comboXp,
+        fullXp + overtimeBlocks * B.overtimeXpPerBlock + comboXp,
       hpDelta: successHpRegen(input.maxHp),
       missedBlocks: 0,
       overtimeBlocks,
@@ -88,7 +91,7 @@ export function settleDay(input: DayInput): GoalDayResult {
   const fullDamage = B.failBaseDamage + B.failDamagePerMissedBlock * missedBlocks;
   return {
     success,
-    xpDelta: 0,
+    xpDelta: Math.round((fullXp * (target - failed) * B.partialXpPercent) / (target * 100)),
     hpDelta: -Math.ceil((fullDamage * failed) / target),
     missedBlocks,
     overtimeBlocks: 0,

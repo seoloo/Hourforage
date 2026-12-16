@@ -108,7 +108,8 @@ describe('settleDay', () => {
       comboXp: 30,
     });
     expect(r.success).toBe(false);
-    expect(r.xpDelta).toBe(0);
+    // half the promise kept: 2 hours = 520 XP, * 1/2 * 50%, no combo
+    expect(r.xpDelta).toBe(130);
     expect(r.missedBlocks).toBe(2);
     // half of the promise missed: half of -(10 + 15 * 2)
     expect(r.hpDelta).toBe(-20);
@@ -126,12 +127,15 @@ describe('settleDay', () => {
     });
     // -(10 + 15) * 30 / 90 = -8.3, rounded up to 9
     expect(r.success).toBe(false);
-    expect(r.xpDelta).toBe(0);
     expect(r.hpDelta).toBe(-9);
+    // two thirds kept: 3 blocks at streak 4 (+8%) = 360 * 1.08 = 389, * 2/3 * 50% = 129.6 -> 130
+    expect(r.xpDelta).toBe(130);
   });
 
-  it('keeps the full damage for a single goal', () => {
-    expect(settleGoalDay({ targetMinutes: 60, studiedMinutes: 40, streak: 0, maxHp: 100 }).hpDelta).toBe(-25);
+  it('keeps the full damage and no XP for a single goal', () => {
+    const r = settleGoalDay({ targetMinutes: 60, studiedMinutes: 40, streak: 0, maxHp: 100 });
+    expect(r.hpDelta).toBe(-25);
+    expect(r.xpDelta).toBe(0);
   });
 
   it('charges the base damage once, with the missed blocks of all goals', () => {

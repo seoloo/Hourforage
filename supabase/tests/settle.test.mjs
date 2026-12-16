@@ -62,7 +62,8 @@ await db.query('select app_private.settle_due_days()');
 const l = await events(L);
 // missing 0 + 60 + 15 = 75 minutes: 3 blocks; two of three 60-minute goals short
 check('one day_fail event', l.length === 1 && l[0].reason === 'day_fail', l);
-check('-(10 + 15 * 3) scaled by the missed share 120/180: -37', l[0]?.hp_delta === -37 && l[0].xp_delta === 0, l[0]);
+// partial XP: 3 hours = 6 blocks, 600 * 1.5 = 900 XP, one goal of three kept: 900 * 1/3 * 50% = 150
+check('-(10 + 15 * 3) scaled by the missed share 120/180: -37, +150 XP partial', l[0]?.hp_delta === -37 && l[0].xp_delta === 150, l[0]);
 check('no collectible on failure', (await db.query('select count(*)::int n from public.user_collectibles where user_id = $1', [L])).rows[0].n === 0);
 const ld = await dayDetail(L);
 check('history: two goals short, 75 minutes missing', ld?.failed_goals === 2 && ld.missing_minutes === 75, ld);
@@ -76,6 +77,7 @@ await setupUser(A, [0, 0, 0]);
 await db.query('select app_private.settle_due_days()');
 const m = await events(M);
 check('one of three goals empty: -(10 + 15 * 2) * 60 / 180 = -13.3 -> -14', m[0]?.reason === 'day_fail' && m[0].hp_delta === -14, m);
+check('two of three kept: 900 * 2/3 * 50% = +300 XP', m[0]?.xp_delta === 300, m);
 const a = await events(A);
-check('every goal empty: full damage -(10 + 15 * 6) = -100', a[0]?.hp_delta === -100, a);
+check('every goal empty: full damage -(10 + 15 * 6) = -100, no XP', a[0]?.hp_delta === -100 && a[0].xp_delta === 0, a);
 done();

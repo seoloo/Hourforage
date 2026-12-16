@@ -43,6 +43,8 @@ export const BALANCE = {
 
   // penalty on a failed day
   failBaseDamage: 10,
+  // a failed day still pays this % of the commitment XP for the goals kept (their share)
+  partialXpPercent: 50,
   failDamagePerMissedBlock: 15,
 
   // distraction (other apps)
