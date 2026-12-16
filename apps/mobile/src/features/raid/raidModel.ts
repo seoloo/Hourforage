@@ -20,8 +20,14 @@ export const LORD_RAGE_MINUTES = 20;
 export type FoeKind = 'daily' | 'raid' | 'overtime' | 'reading';
 
 export interface Foe {
-  /** stable id: when the front foe's key changes mid-fight, the last one fell */
+  /** stable id of this foe */
   key: string;
+  /**
+   * The fight it belongs to (game day + focused goal, or the reading session).
+   * A new front foe in the same fight means the last one fell; a new fight
+   * (another goal focused, a new day) is only a change of scene. See foeFell.
+   */
+  scope: string;
   kind: FoeKind;
   name: string;
   /** small line under the name */
@@ -101,7 +107,17 @@ function enraged(foe: Foe): Foe {
   };
 }
 
-function raidFoe(boss: BossStatus, clock: RaidClock, power: number): Foe {
+/**
+ * Did `prev` fall when `next` took the front? Only when the fight moved on:
+ * same scope, and not one daily boss swapped for another (a daily boss falls
+ * only when the quota is done and the overtime foes or the lord step up).
+ */
+export function foeFell(prev: Foe, next: Foe | null): boolean {
+  if (!next || next.key === prev.key || next.scope !== prev.scope) return false;
+  return !(prev.kind === 'daily' && next.kind === 'daily');
+}
+
+function raidFoe(boss: BossStatus, clock: RaidClock, power: number, scope: string): Foe {
   const total = boss.totalMinutes * 60;
   const extra = clock.goalId === boss.goalId ? clock.bossExtra : 0;
   const damage = boss.damageMinutes * 60 + extra;
@@ -113,6 +129,7 @@ function raidFoe(boss: BossStatus, clock: RaidClock, power: number): Foe {
   const filledCaption = boss.deadline === null ? '계획 달성, 오늘 정산 때 처치' : '계획 달성, 목표를 끝내면 클리어';
   return {
     key: filled ? `raid-${boss.goalId}-endless` : `raid-${boss.goalId}`,
+    scope,
     kind: 'raid',
     name: `${bossName(boss.deadline)} · ${boss.title}`,
     caption: filled
@@ -150,7 +167,8 @@ export function raidView(
   const focus = clock.focusGoalId;
   const goals = focus ? allGoals.filter((g) => g.goalId === focus) : allGoals;
   const boss = bosses?.find((b) => b.status === 'active' && (!focus || b.goalId === focus)) ?? null;
-  const raid = boss ? raidFoe(boss, clock, power) : null;
+  const scope = `${today?.localDay ?? ''}-${focus ?? 'all'}`;
+  const raid = boss ? raidFoe(boss, clock, power, scope) : null;
 
   let target = 0;
   let done = 0;
@@ -184,7 +202,8 @@ export function raidView(
     const quota = `할당량 ${Math.ceil((target - done) / 60)}분 남음`;
     return {
       front: {
-        key: `daily-${today.localDay}-${focus ?? 'all'}`,
+        key: `daily-${scope}`,
+        scope,
         kind: 'daily',
         name: look?.name ?? '오늘의 보스',
         caption: focusTitle ? `${focusTitle} · ${quota}` : `오늘의 보스 · ${quota}`,
@@ -210,7 +229,8 @@ export function raidView(
     if ((block < OVERTIME_FOES || !raid) && monster) {
       return {
         front: {
-          key: `over-${today?.localDay ?? ''}-${focus ?? 'all'}-${block}`,
+          key: `over-${scope}-${block}`,
+          scope,
           kind: 'overtime',
           name: monster.name,
           caption: `추가 전투 ${raid ? `${block + 1}/${OVERTIME_FOES}` : block + 1} · ${OVERTIME_BOSS_MINUTES}분마다 한 마리`,

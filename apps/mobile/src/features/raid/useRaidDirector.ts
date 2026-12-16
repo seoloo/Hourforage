@@ -5,7 +5,7 @@ import { useParticles } from '@/features/scene/Particles';
 import { DASH_HIT_MS, NATIVE, flash, knockback, recoil, screenShake, shake } from '@/features/scene/motion';
 import { useDamageNumbers } from './DamageNumbers';
 import { useHeroMotion } from './heroAttack';
-import { formatDamage, type Foe } from './raidModel';
+import { foeFell, formatDamage, type Foe } from './raidModel';
 import { playSkill } from './skillFx';
 import { skillsOf, type Skill } from './skills';
 import { useBasicAttacks, type Blow } from './useBasicAttacks';
@@ -232,13 +232,14 @@ export function useRaidDirector({
     };
   }, [active, allyKey, power, impact, burst]);
 
-  // A foe change mid-fight means the last one went down.
+  // A new foe in the same fight means the last one went down (foeFell);
+  // switching goals or days only changes the scene.
   const lastFront = useRef<Foe | null>(null);
   useEffect(() => {
     const prev = lastFront.current;
     lastFront.current = front;
     if (!prev || prev.key === frontKey) return;
-    if (fighting) {
+    if (fighting && foeFell(prev, front)) {
       setFallen({ foe: prev, id: Date.now() });
       leave.setValue(0);
       Animated.timing(leave, { toValue: 1, duration: 1100, easing: Easing.out(Easing.quad), useNativeDriver: NATIVE }).start(

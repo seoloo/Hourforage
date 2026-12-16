@@ -27,6 +27,7 @@ export function readingView(base: RaidView, status: ReadingStatus, extra: number
     ...base,
     front: {
       key: `reading-${session.id}-${block}`,
+      scope: `reading-${session.id}`,
       kind: 'reading',
       name: '시험의 군주 · 독서',
       caption: capped
