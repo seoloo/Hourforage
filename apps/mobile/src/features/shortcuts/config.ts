@@ -12,6 +12,6 @@ export const SHORTCUT_APPS = [
 
 export const bodyFor = (appKey: string): string => JSON.stringify({ app_key: appKey });
 
-/** Step goal: first ask for the game day's start, then send the count read from Health since then. */
-export const STEP_WINDOW_BODY = JSON.stringify({ step_window: true });
-export const STEP_REPORT_BODY_HINT = '{"steps": [통계], "from": [사전 값]}';
+/** Exercise goals: first ask where to read Health from, then send what was read since then. */
+export const EXERCISE_WINDOW_BODY = JSON.stringify({ window: true });
+export const EXERCISE_REPORT_BODY_HINT = '{"steps": [걸음 합계], "from": [from], "run_km": [달리기 합계], "week_from": [week_from]}';

@@ -139,11 +139,14 @@ export function ScenePlayground() {
       {
         goalId: 'dev-goal',
         title: '정보처리기사',
+        kind: 'certification',
+        altMinutes: null,
         targetMinutes: TARGET_MIN,
         studiedMinutes: studied,
         remainingMinutes: Math.max(0, TARGET_MIN - studied),
       },
     ],
+    runs: [],
   };
   const bosses =
     boss === 'none'

@@ -5,9 +5,12 @@
 //   headers: x-device-token: <token from issue_ingest_token>
 //   body:    { "app_key": "ios:youtube" }
 //
-// Step goals (Shortcuts reads the iPhone's own step count from Health):
-//   body: { "step_window": true }            -> { "from": "<start of today's game day>" }
-//   body: { "steps": 8043, "from": "<from>" } -> { "steps": <highest count today> }
+// Exercise goals (Shortcuts reads Health: the iPhone's step count, the running
+// distance Nike Run Club writes):
+//   body: { "window": true }
+//     -> { "from": "<start of today's game day>", "week_from": "<start of this week's Monday>" }
+//   body: { "steps": 8043, "from": "<from>", "run_km": 4.2, "week_from": "<week_from>" }
+//     -> { "steps": <highest today>, "run_meters": <highest this week> }   (either pair may be left out)
 //
 // The token is hashed here and matched against devices.ingest_token_hash.
 // The service-role key exists only in this function's environment.
@@ -18,6 +21,16 @@ const APP_KEY_PATTERN = /^(ios|android|win|web|mac):[a-z0-9._\- ]{1,100}$/;
 async function sha256Hex(value: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Shortcuts may send a number as text, with separators or a unit ("8,043", "4.2 km"),
+ * and an empty sum (no samples yet) as nothing: that is 0. NaN if not a number.
+ */
+function toNumber(value: unknown): number {
+  if (value === null || value === undefined) return 0;
+  const text = String(value).replace(/[,\s]/g, '').replace(/(km|보|steps?)$/i, '');
+  return text === '' ? 0 : Number(text);
 }
 
 function json(status: number, body: unknown): Response {
@@ -49,27 +62,32 @@ Deno.serve(async (req) => {
   );
   const tokenHash = await sha256Hex(token);
 
-  if (body.step_window === true) {
-    const { data, error } = await admin.rpc('ingest_step_window', { p_token_hash: tokenHash });
+  if (body.window === true) {
+    const { data, error } = await admin.rpc('ingest_exercise_window', { p_token_hash: tokenHash });
     if (error) return json(401, { error: 'rejected' });
-    return json(200, { from: data });
+    return json(200, data);
   }
 
-  if ('steps' in body) {
-    // Shortcuts may send the sum as text, with separators or decimals ("8,043.0")
-    const raw = Number(String(body.steps).replace(/[,\s]/g, ''));
-    const steps = Math.floor(raw);
-    const from = typeof body.from === 'string' ? body.from : '';
-    if (!Number.isFinite(raw) || steps < 0 || Number.isNaN(Date.parse(from))) {
-      return json(400, { error: 'invalid steps' });
+  if ('steps' in body || 'run_km' in body) {
+    const steps = 'steps' in body ? toNumber(body.steps) : null;
+    const km = 'run_km' in body ? toNumber(body.run_km) : null;
+    const from = typeof body.from === 'string' ? body.from : null;
+    const weekFrom = typeof body.week_from === 'string' ? body.week_from : null;
+    if (
+      (steps !== null && (Number.isNaN(steps) || steps < 0 || from === null || Number.isNaN(Date.parse(from)))) ||
+      (km !== null && (Number.isNaN(km) || km < 0 || weekFrom === null || Number.isNaN(Date.parse(weekFrom))))
+    ) {
+      return json(400, { error: 'invalid report' });
     }
-    const { data, error } = await admin.rpc('ingest_steps', {
+    const { data, error } = await admin.rpc('ingest_exercise', {
       p_token_hash: tokenHash,
-      p_steps: steps,
-      p_from: from,
+      p_steps: steps === null ? null : Math.floor(steps),
+      p_from: steps === null ? null : from,
+      p_run_meters: km === null ? null : Math.floor(km * 1000),
+      p_week_from: km === null ? null : weekFrom,
     });
     if (error) return json(409, { error: 'rejected' });
-    return json(200, { steps: data });
+    return json(200, data);
   }
 
   const appKey = body.app_key;

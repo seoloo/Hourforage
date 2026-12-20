@@ -12,9 +12,19 @@ export function formatSteps(steps: number): string {
   return `${Math.max(0, Math.round(steps)).toLocaleString('ko-KR')}보`;
 }
 
-/** A goal's amount in its own unit: steps for a step goal (minute-equivalents x 100), time otherwise. */
+/** 4.2 -> "4.2km". */
+export function formatKm(km: number): string {
+  return `${Math.max(0, Math.round(km * 10) / 10)}km`;
+}
+
+/**
+ * A goal's amount in its own unit, from minute-equivalents: steps for a step goal
+ * (x 100), km for a running goal (/ 10), time otherwise.
+ */
 export function formatGoalAmount(kind: string, minutes: number): string {
-  return kind === 'steps' ? formatSteps(minutes * 100) : formatMinutes(minutes);
+  if (kind === 'steps') return formatSteps(minutes * 100);
+  if (kind === 'run') return formatKm(minutes / 10);
+  return formatMinutes(minutes);
 }
 
 const PLATFORM_LABEL: Readonly<Record<string, string>> = {

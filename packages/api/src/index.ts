@@ -2,12 +2,13 @@ export { createApi, type Api, type ApiConfig } from './client';
 export { createChunkedStorage, type SecureStorage } from './storage';
 export { ApiError, errorCode, errorText } from './errors';
 export type { Commitment, Goal, GoalKind, GoalPause } from './repositories/goals';
-export { goalOpenOn, goalPauseOpen, goalPausedOn, isStepGoal } from './repositories/goals';
+export { goalOpenOn, goalPauseOpen, goalPausedOn, isRunGoal, isStepGoal } from './repositories/goals';
 export type { StatEvent, StatEventDetail } from './repositories/character';
 export type { CollectionEntry } from './repositories/collection';
 export type {
   DistractionTotal,
   GoalProgress,
+  RunProgress,
   ReportDay,
   TodayStatus,
   WeeklyReport,

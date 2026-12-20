@@ -1,13 +1,19 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { addDays, isValidTargetMinutes, stepsToMinutes } from '@rpg/core';
+import { addDays, isValidTargetMinutes, kmToMinutes, stepsToMinutes } from '@rpg/core';
 import { unwrap } from '../errors';
 
-/** `steps`: walking and running, counted by the phone's step count instead of study sessions. */
-export type GoalKind = 'certification' | 'skill' | 'custom' | 'steps';
+/**
+ * `steps`: daily, the phone's step count or a home-workout session (shares summed).
+ * `run`: weekly running distance, settled on Sunday. Neither has a boss.
+ */
+export type GoalKind = 'certification' | 'skill' | 'custom' | 'steps' | 'run';
 
-/** A step goal has no sessions and no boss; its promise is stored as steps / 100 minutes. */
 export function isStepGoal(goal: Pick<Goal, 'kind'>): boolean {
   return goal.kind === 'steps';
+}
+
+export function isRunGoal(goal: Pick<Goal, 'kind'>): boolean {
+  return goal.kind === 'run';
 }
 
 export interface Goal {
@@ -33,6 +39,8 @@ export interface Commitment {
   goalId: string;
   effectiveFrom: string;
   targetMinutes: number;
+  /** a step goal's home-workout alternative in minutes, null if none */
+  altMinutes: number | null;
 }
 
 /**
@@ -77,6 +85,7 @@ interface CommitmentRow {
   goal_id: string;
   effective_from: string;
   target_minutes: number;
+  alt_session_minutes: number | null;
 }
 
 const GOAL_COLUMNS = 'id, title, kind, target_date, status, closed_from';
@@ -137,11 +146,25 @@ export function createGoalRepository(sb: SupabaseClient) {
       );
     },
 
-    /** A step goal's daily promise in steps (1,000-step stages). Same rules as setDailyTarget. */
-    async setDailySteps(goalId: string, steps: number): Promise<string> {
+    /**
+     * A step goal's daily promise: steps (1,000-step stages) and the home-workout
+     * minutes that fill it instead (null for none). Same timing as setDailyTarget.
+     */
+    async setStepTarget(goalId: string, steps: number, altMinutes: number | null): Promise<string> {
       const minutes = stepsToMinutes(steps);
-      if (!isValidTargetMinutes(minutes)) throw new RangeError('steps must be 1,000-step stages up to 72,000');
-      return unwrap<string>(await sb.rpc('set_daily_commitment', { p_goal: goalId, p_target_minutes: minutes }));
+      if (!isValidTargetMinutes(minutes) || (altMinutes !== null && !isValidTargetMinutes(altMinutes))) {
+        throw new RangeError('invalid step target');
+      }
+      return unwrap<string>(
+        await sb.rpc('set_step_commitment', { p_goal: goalId, p_target_minutes: minutes, p_alt_minutes: altMinutes }),
+      );
+    },
+
+    /** A running goal's weekly distance in whole km. Applies from the next Monday, which it returns. */
+    async setRunTarget(goalId: string, km: number): Promise<string> {
+      const minutes = kmToMinutes(km);
+      if (!isValidTargetMinutes(minutes)) throw new RangeError('weekly distance must be 1-72 km');
+      return unwrap<string>(await sb.rpc('set_run_commitment', { p_goal: goalId, p_target_minutes: minutes }));
     },
 
     /** Every daily-time promise of the user's goals, oldest first. */
@@ -149,10 +172,15 @@ export function createGoalRepository(sb: SupabaseClient) {
       const rows = unwrap<CommitmentRow[]>(
         await sb
           .from('daily_commitments')
-          .select('goal_id, effective_from, target_minutes')
+          .select('goal_id, effective_from, target_minutes, alt_session_minutes')
           .order('effective_from'),
       );
-      return rows.map((r) => ({ goalId: r.goal_id, effectiveFrom: r.effective_from, targetMinutes: r.target_minutes }));
+      return rows.map((r) => ({
+        goalId: r.goal_id,
+        effectiveFrom: r.effective_from,
+        targetMinutes: r.target_minutes,
+        altMinutes: r.alt_session_minutes,
+      }));
     },
 
     /**

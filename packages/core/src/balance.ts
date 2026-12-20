@@ -62,10 +62,14 @@ export const BALANCE = {
   readingXpPerBlock: 15,
   readingDailyBlockCap: 18,
 
-  // step goals (walking, running): the phone's step count, stored as minute-equivalents
+  // exercise goals, stored as minute-equivalents: daily steps (or a home workout)
+  // and weekly running distance
   stepsPerMinute: 100,
   /** highest step count one report may carry */
   maxStepReport: 150000,
+  /** 100 m = 1 minute, so 1 km = 10 minutes */
+  runMetersPerMinute: 100,
+  maxRunReportMeters: 300000,
 
   // study videos: YouTube titles matching the player's keywords (PC only)
   studyVideoDailyCapMinutes: 120,

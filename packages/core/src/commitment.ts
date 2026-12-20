@@ -28,7 +28,7 @@ export function blocksFor(minutes: number): number {
   return Math.floor(minutes / B.studyBlockMinutes);
 }
 
-/** Step goals keep their promise as minute-equivalents: 8,000 steps = 80 minutes. */
+/** Exercise goals keep their promise as minute-equivalents: 8,000 steps = 80 minutes. */
 export function stepsToMinutes(steps: number): number {
   return Math.floor(steps / B.stepsPerMinute);
 }
@@ -40,4 +40,18 @@ export function minutesToSteps(minutes: number): number {
 /** Nearest valid step target (1,000-step stages, 1,000 .. 72,000) to any number typed in. */
 export function clampTargetSteps(steps: number): number {
   return minutesToSteps(clampTargetMinutes(steps / B.stepsPerMinute));
+}
+
+/** Running goals: 1 km = 10 minute-equivalents. */
+export function kmToMinutes(km: number): number {
+  return Math.round((km * 1000) / B.runMetersPerMinute);
+}
+
+export function minutesToKm(minutes: number): number {
+  return (minutes * B.runMetersPerMinute) / 1000;
+}
+
+/** Nearest valid weekly distance (whole km, 1 .. 72) to any number typed in. */
+export function clampTargetKm(km: number): number {
+  return minutesToKm(clampTargetMinutes(kmToMinutes(km)));
 }

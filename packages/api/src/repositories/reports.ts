@@ -4,6 +4,10 @@ import { unwrap } from '../errors';
 export interface GoalProgress {
   goalId: string;
   title: string;
+  /** goals.kind; exercise goals count in minute-equivalents (100 steps, 100 m = 1 minute) */
+  kind: string;
+  /** a step goal's home-workout alternative in minutes, null if none */
+  altMinutes: number | null;
   targetMinutes: number;
   studiedMinutes: number;
   remainingMinutes: number;
@@ -17,6 +21,18 @@ export interface TodayStatus {
   /** minutesLeftInDay - remainingMinutes. Below 0 the day can no longer be won. */
   slackMinutes: number;
   goals: GoalProgress[];
+  /** open weekly running goals: this week's distance and progress, owed on Sunday */
+  runs: RunProgress[];
+}
+
+export interface RunProgress {
+  goalId: string;
+  title: string;
+  /** minute-equivalents (1 km = 10), null before the first week starts */
+  weekTargetMinutes: number | null;
+  doneMinutes: number;
+  /** the week's Sunday (ISO day), when it is settled */
+  weekEnd: string;
 }
 
 export interface ReportDay {
@@ -58,9 +74,18 @@ interface TodayRow {
   goals: Array<{
     goal_id: string;
     title: string;
+    kind?: string;
+    alt_minutes?: number | null;
     target_minutes: number;
     studied_minutes: number;
     remaining_minutes: number;
+  }>;
+  runs?: Array<{
+    goal_id: string;
+    title: string;
+    week_target_minutes: number | null;
+    done_minutes: number;
+    week_end: string;
   }>;
 }
 
@@ -99,9 +124,18 @@ export function createReportRepository(sb: SupabaseClient) {
         goals: r.goals.map((g) => ({
           goalId: g.goal_id,
           title: g.title,
+          kind: g.kind ?? 'certification',
+          altMinutes: g.alt_minutes ?? null,
           targetMinutes: g.target_minutes,
           studiedMinutes: g.studied_minutes,
           remainingMinutes: g.remaining_minutes,
+        })),
+        runs: (r.runs ?? []).map((x) => ({
+          goalId: x.goal_id,
+          title: x.title,
+          weekTargetMinutes: x.week_target_minutes,
+          doneMinutes: x.done_minutes,
+          weekEnd: x.week_end,
         })),
       };
     },

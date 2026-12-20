@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { isStepGoal, type BossStatus, type Goal, type TodayStatus } from '@rpg/api';
+import { isRunGoal, isStepGoal, type BossStatus, type Goal, type TodayStatus } from '@rpg/api';
 import { planRewardXp } from '@rpg/core';
 import { bossName, dDayText } from '@/features/boss/bossLabels';
 import { RAID_ICON, collectibleImage } from '@/features/art/images';
@@ -8,7 +8,8 @@ import { DetoxCard } from '@/features/detox/DetoxCard';
 import type { DetoxState } from '@/features/detox/useDetox';
 import { C, F, G, outlined } from '@/features/theme/theme';
 import { GameButton } from '@/features/theme/GameButton';
-import { formatGoalAmount, formatMinutes } from '@/lib/format';
+import { formatDay, formatGoalAmount, formatMinutes } from '@/lib/format';
+import { canStudy } from '@/features/session/pickGoal';
 import { PanelRow } from './PanelRow';
 
 export type PanelTab = 'today' | 'detox' | 'raid';
@@ -90,10 +91,13 @@ function TodayRows({ goals, resting, today, bosses, activeGoalId, selectedGoalId
   return (
     <>
       {goals.map((g) => {
+        if (isRunGoal(g)) return <RunRow key={g.id} goal={g} today={today} />;
         const p = today?.goals.find((x) => x.goalId === g.id);
         const boss = bosses?.find((b) => b.goalId === g.id && b.status === 'active');
         const active = g.id === activeGoalId;
         const stepGoal = isStepGoal(g);
+        const studyable = canStudy(g, today?.goals);
+        const label = stepGoal ? '홈트' : '공부';
         const target = p?.targetMinutes ?? 0;
         const studied = p?.studiedMinutes ?? 0;
         const remaining = p?.remainingMinutes ?? 0;
@@ -102,7 +106,9 @@ function TodayRows({ goals, resting, today, bosses, activeGoalId, selectedGoalId
         const note = !p
           ? '오늘 할당량 없음'
           : remaining > 0
-            ? `남은 ${formatGoalAmount(g.kind, remaining)}${stepGoal ? ' · 단축어로 걸음 수 보고' : dDay}`
+            ? stepGoal
+              ? `걸음 ${formatGoalAmount(g.kind, target)}${p.altMinutes !== null ? ` 또는 홈트 ${formatMinutes(p.altMinutes)}` : ''} · ${Math.min(99, Math.floor((studied / Math.max(1, target)) * 100))}%`
+              : `남은 ${formatGoalAmount(g.kind, remaining)}${dDay}`
             : stepGoal
               ? '✓ 오늘 완료'
               : `✓ 오늘 완료 · 더 하면 추가 전투${dDay}`;
@@ -112,18 +118,18 @@ function TodayRows({ goals, resting, today, bosses, activeGoalId, selectedGoalId
             icon={collectibleImage('owl_scribe')}
             tone="purple"
             title={g.title}
-            side={p ? (stepGoal ? `${studied * 100} / ${target * 100}보` : `${studied} / ${target}분`) : undefined}
+            side={p ? (stepGoal ? `${Math.min(100, Math.floor((studied / Math.max(1, target)) * 100))}%` : `${studied} / ${target}분`) : undefined}
             ratio={target > 0 ? studied / target : 0}
             barColor={C.green}
             note={note}
             selected={fighting ? active : g.id === selectedGoalId}
-            onPress={fighting || stepGoal || goals.length < 2 ? undefined : () => onSelect(g.id)}
+            onPress={fighting || !studyable || goals.length < 2 ? undefined : () => onSelect(g.id)}
             button={
-              stepGoal ? undefined : active ? (
-                <GameButton label="공부" sub="종료" tone="red" disabled={studyPending} onPress={onEnd} />
-              ) : (
-                <GameButton label="공부" sub="시작" tone="green" disabled={fighting || studyPending || reading} onPress={() => onStart(g.id)} />
-              )
+              active ? (
+                <GameButton label={label} sub="종료" tone="red" disabled={studyPending} onPress={onEnd} />
+              ) : studyable ? (
+                <GameButton label={label} sub="시작" tone="green" disabled={fighting || studyPending || reading} onPress={() => onStart(g.id)} />
+              ) : undefined
             }
           />
         );
@@ -143,6 +149,32 @@ function TodayRows({ goals, resting, today, bosses, activeGoalId, selectedGoalId
       {today ? <DayLine today={today} /> : null}
       <GoalsLink resting={resting} />
     </>
+  );
+}
+
+/** A weekly running goal: this week's distance so far, settled on Sunday. */
+function RunRow({ goal, today }: { goal: Goal; today: TodayStatus | null }) {
+  const r = today?.runs.find((x) => x.goalId === goal.id);
+  const target = r?.weekTargetMinutes ?? null;
+  const done = r?.doneMinutes ?? 0;
+  return (
+    <PanelRow
+      icon={collectibleImage('owl_scribe')}
+      tone="purple"
+      title={goal.title}
+      side={target !== null ? `${formatGoalAmount('run', done)} / ${formatGoalAmount('run', target)}` : undefined}
+      ratio={target ? done / target : 0}
+      barColor={C.green}
+      note={
+        target === null
+          ? '다음 주 월요일부터 시작'
+          : done >= target
+            ? '✓ 이번 주 완료'
+            : `이번 주 ${formatGoalAmount('run', target - done)} 남음 · ${r ? formatDay(r.weekEnd) : '일요일'} 정산`
+      }
+      selected={false}
+      button={undefined}
+    />
   );
 }
 
