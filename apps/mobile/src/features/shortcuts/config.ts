@@ -12,6 +12,3 @@ export const SHORTCUT_APPS = [
 
 export const bodyFor = (appKey: string): string => JSON.stringify({ app_key: appKey });
 
-/** Exercise goals: first ask where to read Health from, then send what was read since then. */
-export const EXERCISE_WINDOW_BODY = JSON.stringify({ window: true });
-export const EXERCISE_REPORT_BODY_HINT = '{"steps": [걸음 합계], "from": [from], "run_km": [달리기 합계], "week_from": [week_from]}';

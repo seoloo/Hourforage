@@ -11,6 +11,8 @@
 //     -> { "from": "<start of today's game day>", "week_from": "<start of this week's Monday>" }
 //   body: { "steps": 8043, "from": "<from>", "run_km": 4.2, "week_from": "<week_from>" }
 //     -> { "steps": <highest today>, "run_meters": <highest this week> }   (either pair may be left out)
+// "from" / "week_from" are optional: a simple Shortcut reads "today" / "this week"
+// from Health and sends only the numbers; the current game day / week is used then.
 //
 // The token is hashed here and matched against devices.ingest_token_hash.
 // The service-role key exists only in this function's environment.
@@ -71,8 +73,15 @@ Deno.serve(async (req) => {
   if ('steps' in body || 'run_km' in body) {
     const steps = 'steps' in body ? toNumber(body.steps) : null;
     const km = 'run_km' in body ? toNumber(body.run_km) : null;
-    const from = typeof body.from === 'string' ? body.from : null;
-    const weekFrom = typeof body.week_from === 'string' ? body.week_from : null;
+    let from = typeof body.from === 'string' ? body.from : null;
+    let weekFrom = typeof body.week_from === 'string' ? body.week_from : null;
+    if ((steps !== null && from === null) || (km !== null && weekFrom === null)) {
+      const { data, error } = await admin.rpc('ingest_exercise_window', { p_token_hash: tokenHash });
+      if (error) return json(401, { error: 'rejected' });
+      const w = data as { from?: string; week_from?: string } | null;
+      from ??= w?.from ?? null;
+      weekFrom ??= w?.week_from ?? null;
+    }
     if (
       (steps !== null && (Number.isNaN(steps) || steps < 0 || from === null || Number.isNaN(Date.parse(from)))) ||
       (km !== null && (Number.isNaN(km) || km < 0 || weekFrom === null || Number.isNaN(Date.parse(weekFrom))))
