@@ -490,3 +490,20 @@ cron이 오래 멈췄을 때뿐이다. 실패 확정 상태는 홈 화면의 오
 
 홈 화면은 화면에 돌아올 때, XP가 바뀔 때(정산·보스), 공부 결과가 나올 때 확인하고, 새 배지가 있으면 정산·레벨업·공부
 결과 화면 다음에 "업적 달성" 화면을 띄운다. 도감에서 먼저 확인해 받은 배지는 그 목록에 NEW로 표시된다.
+
+## 배달 끊기
+
+배달 음식을 끊기 위한 규칙. 캐릭터 탭에서 **한 번 시작하면 그날부터 적용되고 끌 수 없다**.
+
+| 항목 | 값 |
+| --- | --- |
+| 배달앱(배달의민족·쿠팡이츠·요기요)을 열 때마다 | HP -30 (공부 중이든 아니든) |
+| 배달앱을 한 번도 열지 않은 게임 날 | 정산 때 XP +20 |
+| PC | 배달 사이트 창 차단 (`banned_keys`) |
+
+- 아이폰: 단축어 자동화가 앱이 열릴 때 `ios:baemin` / `ios:coupangeats` / `ios:yogiyo`를 보내고 홈 화면으로 튕겨 낸다.
+- PC: 창 제목으로 `web:baemin` / `web:coupangeats` / `web:yogiyo`를 알아본다(제목은 기기 밖으로 나가지 않는다).
+- 앱에는 "배달 없이 N일째"(마지막으로 연 날 다음 날부터, 오늘까지 지난 날 수)와 연 횟수를 보여 준다.
+- 서버가 아는 것은 "앱을 열었다"뿐이다. 실제 주문 여부, 전화·다른 앱 주문은 알 수 없다.
+- 서버: `profiles.delivery_quit_from`, `public.start_delivery_quit()`, `public.get_delivery_status()`,
+  `app_private.settle_delivery_day` (`settle_user_day`에서 호출), 숫자는 `delivery_open_damage`, `delivery_free_day_xp`.

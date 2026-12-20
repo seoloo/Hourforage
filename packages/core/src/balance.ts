@@ -71,6 +71,10 @@ export const BALANCE = {
   runMetersPerMinute: 100,
   maxRunReportMeters: 300000,
 
+  // quitting food delivery: each opening of a delivery app/site, each clean settled day
+  deliveryOpenDamage: 30,
+  deliveryFreeDayXp: 20,
+
   // study videos: YouTube titles matching the player's keywords (PC only)
   studyVideoDailyCapMinutes: 120,
   studyKeywordMax: 30,

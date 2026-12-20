@@ -38,6 +38,10 @@ const WEB_TITLE_HINTS: ReadonlyArray<readonly [RegExp, string]> = [
   [/fmkorea|에펨코리아/i, 'web:fmkorea'],
   [/facebook|페이스북/i, 'web:facebook'],
   // "Threads" alone is also a programming topic, so only the site's own title shapes count.
+  // Food delivery (only charged once the player quits delivery)
+  [/배달의민족|baemin/i, 'web:baemin'],
+  [/쿠팡이츠|coupang\s?eats/i, 'web:coupangeats'],
+  [/요기요|yogiyo/i, 'web:yogiyo'],
   [/\bon threads\b|^threads(\s*$|\s+[-–—|•])/i, 'web:threads'],
 ];
 

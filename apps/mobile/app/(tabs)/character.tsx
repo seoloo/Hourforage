@@ -3,6 +3,7 @@ import { CharacterCard } from '@/features/character/CharacterCard';
 import { StatEventRow } from '@/features/character/StatEventRow';
 import { useCharacter } from '@/features/character/useCharacter';
 import { useStatEvents } from '@/features/character/useStatEvents';
+import { DeliveryQuitCard } from '@/features/delivery/DeliveryQuitCard';
 import { HardModeToggle } from '@/features/hardmode/HardModeToggle';
 import { ScreenLinks } from '@/features/menu/ScreenLinks';
 import { QuotaReminderToggle } from '@/features/notifications/QuotaReminderToggle';
@@ -22,6 +23,7 @@ export default function CharacterScreen() {
       )}
       <ScreenLinks />
       <HardModeToggle />
+      <DeliveryQuitCard />
       <StudyKeywordsCard />
       <QuotaReminderToggle />
       <PowerSaveCard />

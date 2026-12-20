@@ -27,6 +27,15 @@ export interface StudyKeywords {
 }
 
 /** Hard mode: distractions also cost HP and are blocked outside a session until today's quota is done. */
+/** Quitting food delivery: null until started. */
+export interface DeliveryStatus {
+  since: string;
+  /** game days in a row, up to today, without opening a delivery app */
+  cleanDays: number;
+  lastOpen: string | null;
+  openCount: number;
+}
+
 export interface HardMode {
   /** In force for the current game day. */
   today: boolean;
@@ -71,6 +80,18 @@ export function createActivityRepository(sb: SupabaseClient) {
     /** On applies today, off from the next game day. Returns the effective day. */
     async setHardMode(on: boolean): Promise<string> {
       return unwrap<string>(await sb.rpc('set_hard_mode', { p_on: on }));
+    },
+
+    async deliveryStatus(): Promise<DeliveryStatus | null> {
+      const r = unwrap<{ since: string; clean_days: number; last_open: string | null; open_count: number } | null>(
+        await sb.rpc('get_delivery_status'),
+      );
+      return r ? { since: r.since, cleanDays: r.clean_days, lastOpen: r.last_open, openCount: r.open_count } : null;
+    },
+
+    /** Starts today; there is no way back. Returns the start day. */
+    async startDeliveryQuit(): Promise<string> {
+      return unwrap<string>(await sb.rpc('start_delivery_quit'));
     },
 
     async blockingState(): Promise<BlockingState> {
