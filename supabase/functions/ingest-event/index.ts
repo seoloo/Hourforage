@@ -9,10 +9,10 @@
 // distance Nike Run Club writes):
 //   body: { "window": true }
 //     -> { "from": "<start of today's game day>", "week_from": "<start of this week's Monday>" }
-//   body: { "steps": 8043, "from": "<from>", "run_km": 4.2, "week_from": "<week_from>" }
-//     -> { "steps": <highest today>, "run_meters": <highest this week> }   (either pair may be left out)
-// "from" / "week_from" are optional: a simple Shortcut reads "today" / "this week"
-// from Health and sends only the numbers; the current game day / week is used then.
+//   body: { "steps": 8043, "run_km": 4.2 }   (either may be left out; "from" optional)
+//     -> { "steps": <highest today>, "run_meters_week": <this week's running total> }
+// steps: today's count since the game day started ("from" defaults to that start).
+// run_km: today's running distance (Health's "today"), kept per calendar day.
 //
 // The token is hashed here and matched against devices.ingest_token_hash.
 // The service-role key exists only in this function's environment.
@@ -74,17 +74,14 @@ Deno.serve(async (req) => {
     const steps = 'steps' in body ? toNumber(body.steps) : null;
     const km = 'run_km' in body ? toNumber(body.run_km) : null;
     let from = typeof body.from === 'string' ? body.from : null;
-    let weekFrom = typeof body.week_from === 'string' ? body.week_from : null;
-    if ((steps !== null && from === null) || (km !== null && weekFrom === null)) {
+    if (steps !== null && from === null) {
       const { data, error } = await admin.rpc('ingest_exercise_window', { p_token_hash: tokenHash });
       if (error) return json(401, { error: 'rejected' });
-      const w = data as { from?: string; week_from?: string } | null;
-      from ??= w?.from ?? null;
-      weekFrom ??= w?.week_from ?? null;
+      from = (data as { from?: string } | null)?.from ?? null;
     }
     if (
       (steps !== null && (Number.isNaN(steps) || steps < 0 || from === null || Number.isNaN(Date.parse(from)))) ||
-      (km !== null && (Number.isNaN(km) || km < 0 || weekFrom === null || Number.isNaN(Date.parse(weekFrom))))
+      (km !== null && (Number.isNaN(km) || km < 0))
     ) {
       return json(400, { error: 'invalid report' });
     }
@@ -92,8 +89,9 @@ Deno.serve(async (req) => {
       p_token_hash: tokenHash,
       p_steps: steps === null ? null : Math.floor(steps),
       p_from: steps === null ? null : from,
-      p_run_meters: km === null ? null : Math.floor(km * 1000),
-      p_week_from: km === null ? null : weekFrom,
+      // nobody runs 300 km a day: a bigger number is a Shortcut sending meters
+      p_run_meters: km === null ? null : Math.floor(km > 300 ? km : km * 1000),
+      p_week_from: null,
     });
     if (error) return json(409, { error: 'rejected' });
     return json(200, data);

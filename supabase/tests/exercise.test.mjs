@@ -66,11 +66,17 @@ const monday = (await one('select app_private.week_start($1::date)::text d', [to
 const nextMonday = (await one(`select (app_private.week_start($1::date) + 7)::text d`, [today])).d;
 check('weekly distance starts next Monday', runFrom === nextMonday, { runFrom, nextMonday });
 
-// running reports: this week so far, highest kept
-check('run meters kept', (await report(null, null, 4200)).r.run_meters === 4200);
-check('stale week window refused',
-  await fails(() => report(null, null, 5000, new Date(Date.parse(win.week_from) - 7 * 86400000).toISOString())));
-check('4.2 km = 42 minutes for any day of the week', (await studied(run)) === 42);
+// running reports: today's calendar-day distance, highest kept, summed over the week
+const cal = (await one(`select (now() at time zone 'Asia/Seoul')::date::text d`)).d;
+check('run day kept', (await report(null, null, 4200, null)).r.run_meters_week === 4200);
+check('lower run report keeps the highest', (await report(null, null, 1000, null)).r.run_meters_week === 4200);
+check('absurd distance refused', await fails(() => report(null, null, 300001, null)));
+check('stored by calendar date',
+  (await one('select on_date::text d from public.run_day_reports where user_id = $1', [U])).d === cal);
+await db.query(`delete from public.run_day_reports where user_id = $1`, [U]);
+const wk = (await one('select app_private.week_start($1::date)::text d', [today])).d;
+await db.query(`insert into public.run_day_reports (user_id, on_date, meters) values ($1, $2::date, 3000), ($1, $2::date + 2, 1200), ($1, $2::date - 1, 9000)`, [U, wk]);
+check('3 + 1.2 km this week = 42 minutes (last week not counted)', (await studied(run)) === 42, await studied(run));
 
 // settled on Sunday only (a past week with its own promise)
 const pastMon = (await one(`select (app_private.week_start($1::date) - 14)::text d`, [today])).d;
@@ -79,7 +85,7 @@ const pastSun = (await one(`select ($1::date + 6)::text d`, [pastMon])).d;
 await db.query(`insert into public.daily_commitments (user_id, goal_id, effective_from, target_minutes) values ($1, $2, $3, 100)`, [U, run, pastMon]);
 check('nothing owed on Saturday', (await target(run, pastSat)) === null);
 check('weekly distance owed on Sunday', (await target(run, pastSun)) === 100);
-await db.query(`insert into public.run_reports (user_id, week_start, meters) values ($1, $2, 7500)`, [U, pastMon]);
+await db.query(`insert into public.run_day_reports (user_id, on_date, meters) values ($1, $2::date, 5000), ($1, $2::date + 6, 2500)`, [U, pastMon]);
 await db.query(`delete from public.daily_commitments where goal_id = $1 and effective_from > $2::date`, [walk, pastSun]);
 await db.query(`update public.daily_commitments set effective_from = $2::date where goal_id = $1`, [walk, pastMon]);
 const ok = (await one('select app_private.settle_user_day($1, $2::date) ok', [U, pastSun])).ok;

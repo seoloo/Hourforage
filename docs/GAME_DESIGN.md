@@ -121,10 +121,12 @@ PC에서 리셋 사이트 ─▶ 리셋: HP 0 → 레벨 1부터, 수집품 삭�
 **측정 (iPhone 단축어 "운동 보고")**
 
 - 걸음: 건강 앱에서 **이 iPhone이 센 걸음**(직접 입력 제외)을 오늘 게임 날 시작부터 합산. 하루 최고값만 쓴다(최대 150,000보).
-- 러닝: **Nike Run Club**이 건강 앱에 남긴 걷기+달리기 거리를 이번 주 월요일 게임 날 시작부터 합산. 주 최고값만 쓴다(최대 300km).
+- 러닝: **Nike Run Club**이 건강 앱에 남긴 걷기+달리기 거리 중 **오늘(달력 날짜) 뛴 거리**를 보낸다. 서버는 달력 날짜별
+  최고값을 저장하고, 그 주 월~일 달력 날짜를 더한다(최대 하루 300km). 일요일 달력 날짜가 끝난 뒤(월요일 정산 시각)에 정산되므로
+  일요일에 뛴 거리는 일요일 안에 보고해야 한다. 게임 날 경계 전에 뛴 기록도 달력 날짜로 묶여 두 번 세지 않는다.
   NRC는 손으로 기록을 추가할 수 있어 서버가 가려낼 수 없다(스스로 지킬 몫).
-- 읽기 범위(오늘 시작, 이번 주 시작)는 서버가 알려 주고, 경계 직전에 읽어 범위가 어긋난 보고는 거절한다.
-- 서버: `goals.kind = 'steps' | 'run'`, `daily_commitments.alt_session_minutes`, `public.step_reports`, `public.run_reports`,
+- 걸음의 읽기 범위(오늘 게임 날 시작)는 서버가 정한다. 단축어는 숫자만 보낸다.
+- 서버: `goals.kind = 'steps' | 'run'`, `daily_commitments.alt_session_minutes`, `public.step_reports`, `public.run_day_reports`,
   `app_private.studied_minutes_for`, `app_private.target_minutes_for`(러닝은 일요일만), `public.set_step_commitment`,
   `public.set_run_commitment`, `public.ingest_exercise_window` / `public.ingest_exercise`(Edge Function `ingest-event`만 호출).
 
