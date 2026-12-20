@@ -8,7 +8,7 @@ const FIX = join(MIG, '20261130120000_agent_presence_fix.sql');
 // reading_mode redefines record_activity with it, youtube_ban redefines get_blocking_state with it).
 const db = await setup({
   skip: ['agent_presence_fix', 'digital_detox', 'round_distraction_minutes', 'refund_detox_minimized_window', 'agent_session_binding', 'reading_mode',
-         'youtube_ban_after_failed_day', 'delivery_quit'],
+         'youtube_ban_after_failed_day', 'delivery_quit', 'abilities_and_weight'],
 });
 
 const hp = async (u) => (await db.query('select hp from public.character_state where user_id = $1', [u])).rows[0].hp;

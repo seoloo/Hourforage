@@ -16,6 +16,7 @@ export type {
 export type { BossStatus, BossStatusKind } from './repositories/bosses';
 export type { PushSubscriptionInput } from './repositories/push';
 export type { BlockingState, DeliveryStatus, HardMode, StudyKeywords } from './repositories/activity';
+export type { Ability, AbilityStat, BodyRecord } from './repositories/abilities';
 export type { Detox, DetoxWeek } from './repositories/detox';
 export type { Hero, HeroRoster } from './repositories/heroes';
 export type { Reading, ReadingStatus } from './repositories/reading';

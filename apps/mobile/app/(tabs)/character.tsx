@@ -1,4 +1,6 @@
 import { ScrollView, StyleSheet, Text } from 'react-native';
+import { AbilitiesCard } from '@/features/abilities/AbilitiesCard';
+import { WeightCard } from '@/features/body/WeightCard';
 import { CharacterCard } from '@/features/character/CharacterCard';
 import { StatEventRow } from '@/features/character/StatEventRow';
 import { useCharacter } from '@/features/character/useCharacter';
@@ -21,6 +23,8 @@ export default function CharacterScreen() {
       ) : (
         <Text>{error ?? '불러오는 중...'}</Text>
       )}
+      <AbilitiesCard />
+      <WeightCard />
       <ScreenLinks />
       <HardModeToggle />
       <DeliveryQuitCard />

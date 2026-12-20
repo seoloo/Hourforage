@@ -4,6 +4,7 @@ import { createCharacterRepository } from './repositories/character';
 import { createDeviceRepository } from './repositories/devices';
 import { createGoalRepository } from './repositories/goals';
 import { createSessionRepository } from './repositories/sessions';
+import { createAbilityRepository } from './repositories/abilities';
 import { createActivityRepository } from './repositories/activity';
 import { createCollectionRepository } from './repositories/collection';
 import { createReportRepository } from './repositories/reports';
@@ -58,6 +59,7 @@ export function createApi(config: ApiConfig) {
     heroes: createHeroRepository(sb),
     reading: createReadingRepository(sb),
     records: createRecordRepository(sb),
+    abilities: createAbilityRepository(sb),
   };
 }
 

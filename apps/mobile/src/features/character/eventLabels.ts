@@ -15,6 +15,7 @@ const LABELS: Readonly<Record<string, string>> = {
   reset: '리셋',
   delivery_open: '배달앱 열기',
   delivery_free_day: '배달 없는 날',
+  ability_bonus: '지력 보너스',
 };
 
 export function eventLabel(reason: string): string {
