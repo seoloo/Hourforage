@@ -1,6 +1,7 @@
 import { Button, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CopyField } from './CopyField';
 import { INGEST_URL, SHORTCUT_APPS, TOKEN_HEADER, bodyFor } from './config';
+import { StepShortcutGuide } from './StepShortcutGuide';
 import { useShortcutSetup } from './useShortcutSetup';
 
 const GO_HOME_ACTION = '"홈 화면으로 이동"';
@@ -60,6 +61,8 @@ export function ShortcutSetup() {
           </Text>
         </View>
       ) : null}
+
+      <StepShortcutGuide />
     </ScrollView>
   );
 }

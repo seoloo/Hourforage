@@ -7,6 +7,16 @@ export function formatMinutes(total: number): string {
   return r === 0 ? `${h}시간` : `${h}시간 ${r}분`;
 }
 
+/** 8043 -> "8,043보". */
+export function formatSteps(steps: number): string {
+  return `${Math.max(0, Math.round(steps)).toLocaleString('ko-KR')}보`;
+}
+
+/** A goal's amount in its own unit: steps for a step goal (minute-equivalents x 100), time otherwise. */
+export function formatGoalAmount(kind: string, minutes: number): string {
+  return kind === 'steps' ? formatSteps(minutes * 100) : formatMinutes(minutes);
+}
+
 const PLATFORM_LABEL: Readonly<Record<string, string>> = {
   web: '웹',
   win: 'PC',

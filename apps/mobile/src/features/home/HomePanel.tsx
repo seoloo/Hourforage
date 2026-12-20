@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import type { BossStatus, Goal, TodayStatus } from '@rpg/api';
+import { isStepGoal, type BossStatus, type Goal, type TodayStatus } from '@rpg/api';
 import { planRewardXp } from '@rpg/core';
 import { bossName, dDayText } from '@/features/boss/bossLabels';
 import { RAID_ICON, collectibleImage } from '@/features/art/images';
@@ -8,7 +8,7 @@ import { DetoxCard } from '@/features/detox/DetoxCard';
 import type { DetoxState } from '@/features/detox/useDetox';
 import { C, F, G, outlined } from '@/features/theme/theme';
 import { GameButton } from '@/features/theme/GameButton';
-import { formatMinutes } from '@/lib/format';
+import { formatGoalAmount, formatMinutes } from '@/lib/format';
 import { PanelRow } from './PanelRow';
 
 export type PanelTab = 'today' | 'detox' | 'raid';
@@ -93,6 +93,7 @@ function TodayRows({ goals, resting, today, bosses, activeGoalId, selectedGoalId
         const p = today?.goals.find((x) => x.goalId === g.id);
         const boss = bosses?.find((b) => b.goalId === g.id && b.status === 'active');
         const active = g.id === activeGoalId;
+        const stepGoal = isStepGoal(g);
         const target = p?.targetMinutes ?? 0;
         const studied = p?.studiedMinutes ?? 0;
         const remaining = p?.remainingMinutes ?? 0;
@@ -101,22 +102,24 @@ function TodayRows({ goals, resting, today, bosses, activeGoalId, selectedGoalId
         const note = !p
           ? '오늘 할당량 없음'
           : remaining > 0
-            ? `남은 ${formatMinutes(remaining)}${dDay}`
-            : `✓ 오늘 완료 · 더 하면 추가 전투${dDay}`;
+            ? `남은 ${formatGoalAmount(g.kind, remaining)}${stepGoal ? ' · 단축어로 걸음 수 보고' : dDay}`
+            : stepGoal
+              ? '✓ 오늘 완료'
+              : `✓ 오늘 완료 · 더 하면 추가 전투${dDay}`;
         return (
           <PanelRow
             key={g.id}
             icon={collectibleImage('owl_scribe')}
             tone="purple"
             title={g.title}
-            side={p ? `${studied} / ${target}분` : undefined}
+            side={p ? (stepGoal ? `${studied * 100} / ${target * 100}보` : `${studied} / ${target}분`) : undefined}
             ratio={target > 0 ? studied / target : 0}
             barColor={C.green}
             note={note}
             selected={fighting ? active : g.id === selectedGoalId}
-            onPress={fighting || goals.length < 2 ? undefined : () => onSelect(g.id)}
+            onPress={fighting || stepGoal || goals.length < 2 ? undefined : () => onSelect(g.id)}
             button={
-              active ? (
+              stepGoal ? undefined : active ? (
                 <GameButton label="공부" sub="종료" tone="red" disabled={studyPending} onPress={onEnd} />
               ) : (
                 <GameButton label="공부" sub="시작" tone="green" disabled={fighting || studyPending || reading} onPress={() => onStart(g.id)} />

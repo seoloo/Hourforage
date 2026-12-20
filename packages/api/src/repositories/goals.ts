@@ -1,8 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { addDays, isValidTargetMinutes } from '@rpg/core';
+import { addDays, isValidTargetMinutes, stepsToMinutes } from '@rpg/core';
 import { unwrap } from '../errors';
 
-export type GoalKind = 'certification' | 'skill' | 'custom';
+/** `steps`: walking and running, counted by the phone's step count instead of study sessions. */
+export type GoalKind = 'certification' | 'skill' | 'custom' | 'steps';
+
+/** A step goal has no sessions and no boss; its promise is stored as steps / 100 minutes. */
+export function isStepGoal(goal: Pick<Goal, 'kind'>): boolean {
+  return goal.kind === 'steps';
+}
 
 export interface Goal {
   id: string;
@@ -129,6 +135,13 @@ export function createGoalRepository(sb: SupabaseClient) {
       return unwrap<string>(
         await sb.rpc('set_daily_commitment', { p_goal: goalId, p_target_minutes: targetMinutes }),
       );
+    },
+
+    /** A step goal's daily promise in steps (1,000-step stages). Same rules as setDailyTarget. */
+    async setDailySteps(goalId: string, steps: number): Promise<string> {
+      const minutes = stepsToMinutes(steps);
+      if (!isValidTargetMinutes(minutes)) throw new RangeError('steps must be 1,000-step stages up to 72,000');
+      return unwrap<string>(await sb.rpc('set_daily_commitment', { p_goal: goalId, p_target_minutes: minutes }));
     },
 
     /** Every daily-time promise of the user's goals, oldest first. */

@@ -62,6 +62,11 @@ export const BALANCE = {
   readingXpPerBlock: 15,
   readingDailyBlockCap: 18,
 
+  // step goals (walking, running): the phone's step count, stored as minute-equivalents
+  stepsPerMinute: 100,
+  /** highest step count one report may carry */
+  maxStepReport: 150000,
+
   // study videos: YouTube titles matching the player's keywords (PC only)
   studyVideoDailyCapMinutes: 120,
   studyKeywordMax: 30,

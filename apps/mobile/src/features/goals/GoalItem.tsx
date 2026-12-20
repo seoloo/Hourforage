@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { BALANCE, addDays, commitmentXp, settleGoalDay } from '@rpg/core';
-import { errorText, goalPauseOpen, goalPausedOn, type Goal } from '@rpg/api';
+import { BALANCE, addDays, commitmentXp, minutesToSteps, settleGoalDay, stepsToMinutes } from '@rpg/core';
+import { errorText, goalPauseOpen, goalPausedOn, isStepGoal, type Goal } from '@rpg/api';
 import { api } from '@/lib/api';
-import { formatDay, formatMinutes } from '@/lib/format';
+import { formatDay, formatGoalAmount } from '@/lib/format';
 import { PausePanel } from './PausePanel';
 import type { GoalPlan } from './plan';
 import { SmallButton } from './SmallButton';
+import { StepTargetPicker } from './StepTargetPicker';
 import { TargetPicker } from './TargetPicker';
 
 type Panel = 'none' | 'time' | 'close' | 'pause';
@@ -41,6 +42,8 @@ export function GoalItem({
 }) {
   const [panel, setPanel] = useState<Panel>('none');
   const [target, setTarget] = useState(plan.next?.minutes ?? plan.todayMinutes ?? 60);
+  const stepGoal = isStepGoal(goal);
+  const amount = (minutes: number) => formatGoalAmount(goal.kind, minutes);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -66,8 +69,8 @@ export function GoalItem({
   const saveTime = () =>
     run(
       () => api.goals.setDailyTarget(goal.id, target),
-      (from) => `${fromLabel(from)}부터 하루 ${formatMinutes(target)}입니다.`,
-      '하루 시간을 바꾸지 못했습니다.',
+      (from) => `${fromLabel(from)}부터 하루 ${amount(target)}입니다.`,
+      stepGoal ? '하루 걸음 수를 바꾸지 못했습니다.' : '하루 시간을 바꾸지 못했습니다.',
     );
   const close = (status: 'achieved' | 'archived') =>
     run(
@@ -104,8 +107,8 @@ export function GoalItem({
     <View style={[styles.card, closing && styles.cardClosing]}>
       <Text style={styles.title}>{goal.title}</Text>
       <Text>
-        오늘 {restingToday ? '쉬는 중' : plan.todayMinutes !== null ? formatMinutes(plan.todayMinutes) : '약속 없음'}
-        {plan.next && !closing ? ` · ${formatDay(plan.next.from)}부터 ${formatMinutes(plan.next.minutes)}` : ''}
+        오늘 {restingToday ? '쉬는 중' : plan.todayMinutes !== null ? amount(plan.todayMinutes) : '약속 없음'}
+        {plan.next && !closing ? ` · ${formatDay(plan.next.from)}부터 ${amount(plan.next.minutes)}` : ''}
       </Text>
       {!closing && goal.pause ? <PauseLine pause={goal.pause} localDay={localDay} /> : null}
       {closing ? (
@@ -126,7 +129,7 @@ export function GoalItem({
 
       {!closing && panel === 'none' ? (
         <View style={styles.actions}>
-          <SmallButton label="하루 시간 바꾸기" onPress={() => setPanel('time')} />
+          <SmallButton label={stepGoal ? '하루 걸음 수 바꾸기' : '하루 시간 바꾸기'} onPress={() => setPanel('time')} />
           {pauseOpen ? (
             <>
               <SmallButton
@@ -146,11 +149,15 @@ export function GoalItem({
 
       {panel === 'time' ? (
         <View style={styles.panel}>
-          <TargetPicker value={target} onChange={setTarget} />
+          {stepGoal ? (
+            <StepTargetPicker value={minutesToSteps(target)} onChange={(steps) => setTarget(stepsToMinutes(steps))} />
+          ) : (
+            <TargetPicker value={target} onChange={setTarget} />
+          )}
           <Text>
             이 목표만 있을 때 성공 +{commitmentXp(target, 0)} XP · 실패 {failHp} HP
           </Text>
-          <Text style={styles.muted}>바꾼 시간은 내일부터 적용됩니다. 오늘 약속은 그대로예요.</Text>
+          <Text style={styles.muted}>바꾼 {stepGoal ? '걸음 수는' : '시간은'} 내일부터 적용됩니다. 오늘 약속은 그대로예요.</Text>
           <View style={styles.actions}>
             <SmallButton label="저장" primary disabled={busy} onPress={() => void saveTime()} />
             <SmallButton label="취소" onPress={() => setPanel('none')} />

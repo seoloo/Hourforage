@@ -11,3 +11,7 @@ export const SHORTCUT_APPS = [
 ] as const;
 
 export const bodyFor = (appKey: string): string => JSON.stringify({ app_key: appKey });
+
+/** Step goal: first ask for the game day's start, then send the count read from Health since then. */
+export const STEP_WINDOW_BODY = JSON.stringify({ step_window: true });
+export const STEP_REPORT_BODY_HINT = '{"steps": [통계], "from": [사전 값]}';

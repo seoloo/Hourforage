@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { goalOpenOn, goalPausedOn } from '@rpg/api';
+import { goalOpenOn, goalPausedOn, isStepGoal } from '@rpg/api';
 import { examCleared } from '@/features/goals/examCleared';
 import { GoalBossSlot } from '@/features/goals/GoalBossSlot';
 import { GoalItem } from '@/features/goals/GoalItem';
@@ -45,7 +45,7 @@ export default function GoalHubScreen() {
         plan={goalPlan(book.commitments, g.id, book.localDay)}
         localDay={book.localDay}
         examCleared={boss !== null && examCleared(boss)}
-        boss={<GoalBossSlot goal={g} boss={boss} onChanged={refreshAll} />}
+        boss={isStepGoal(g) ? undefined : <GoalBossSlot goal={g} boss={boss} onChanged={refreshAll} />}
         onChanged={refreshAll}
       />
     );
