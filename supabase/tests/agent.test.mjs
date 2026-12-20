@@ -5,9 +5,10 @@ import { MIG, setup, newUser, asUser, check, done } from './harness.mjs';
 const FIX = join(MIG, '20261130120000_agent_presence_fix.sql');
 // digital_detox redefines run_maintenance on top of the fix, so it is left out too,
 // with the migrations that build on it (agent_session_binding needs its detox table,
-// reading_mode redefines record_activity with it).
+// reading_mode redefines record_activity with it, youtube_ban redefines get_blocking_state with it).
 const db = await setup({
-  skip: ['agent_presence_fix', 'digital_detox', 'round_distraction_minutes', 'refund_detox_minimized_window', 'agent_session_binding', 'reading_mode'],
+  skip: ['agent_presence_fix', 'digital_detox', 'round_distraction_minutes', 'refund_detox_minimized_window', 'agent_session_binding', 'reading_mode',
+         'youtube_ban_after_failed_day'],
 });
 
 const hp = async (u) => (await db.query('select hp from public.character_state where user_id = $1', [u])).rows[0].hp;

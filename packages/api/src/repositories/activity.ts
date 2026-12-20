@@ -14,6 +14,8 @@ export interface BlockingState {
   studyKeywords: string[];
   /** End of the running digital detox (ISO time), null when none runs. */
   detoxEndsAt: string | null;
+  /** Keys blocked all game day whatever `block` says (YouTube after a failed day). */
+  bannedKeys: string[];
 }
 
 /** The player's study keywords (YouTube titles that count as study on the PC). */
@@ -77,12 +79,14 @@ export function createActivityRepository(sb: SupabaseClient) {
         distraction_keys: string[];
         study_keywords?: string[];
         detox_ends_at?: string | null;
+        banned_keys?: string[];
       }>(await sb.rpc('get_blocking_state'));
       return {
         block: r.block,
         distractionKeys: r.distraction_keys,
         studyKeywords: r.study_keywords ?? [],
         detoxEndsAt: r.detox_ends_at ?? null,
+        bannedKeys: r.banned_keys ?? [],
       };
     },
 

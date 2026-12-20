@@ -12,6 +12,7 @@ import { desktopAppKey, setStudyKeywords } from './study-keywords';
  * a study session, a digital detox, or before today's quota is done in hard mode
  * (docs/GAME_DESIGN.md ch.3).
  * A short grace lets the user close the tab or switch away by themselves.
+ * After a failed day, banned keys (YouTube) go down all the next game day.
  * Reset sites are the exception: always, at once, with no grace, and the window
  * is closed rather than minimized.
  * The window title only decides the app key here; it never leaves the PC.
@@ -37,7 +38,10 @@ export function refreshBlockingNow(): void {
 
 const timeFmt = new Intl.DateTimeFormat('ko-KR', { hour: '2-digit', minute: '2-digit' });
 
-function blockedBody(state: BlockingState | null): string {
+function blockedBody(state: BlockingState | null, appKey: string): string {
+  if (state?.bannedKeys.includes(appKey) && !state.block) {
+    return '어제 목표를 다 채우지 못해 오늘(다음 정산까지)은 유튜브가 금지예요. 공부 영상은 볼 수 있어요.';
+  }
   if (state?.detoxEndsAt) {
     return `디지털 디톡스 중(${timeFmt.format(new Date(state.detoxEndsAt))}까지)이라 딴짓 창이 5초 뒤에 내려가요.`;
   }
@@ -46,7 +50,9 @@ function blockedBody(state: BlockingState | null): string {
 
 export function isBlocked(state: BlockingState | null, appKey: string): boolean {
   if (appKey === RESET_APP_KEY) return true;
-  return state !== null && state.block && state.distractionKeys.includes(appKey);
+  if (state === null) return false;
+  if (state.bannedKeys.includes(appKey)) return true;
+  return state.block && state.distractionKeys.includes(appKey);
 }
 
 /** `web:youtube` -> `youtube`, `win:steam.exe` -> `steam.exe` */
@@ -91,7 +97,7 @@ export async function startDistractionBlocker(): Promise<() => void> {
           ? { title: '리셋', body: '창을 닫았습니다. 캐릭터, 수집품, 보스, 오늘 공부 시간이 처음부터 다시 시작합니다.' }
           : {
               title: `${appLabel(appKey)} 창을 내렸어요`,
-              body: blockedBody(state),
+              body: blockedBody(state, appKey),
             },
       );
     }

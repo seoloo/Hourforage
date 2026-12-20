@@ -113,6 +113,14 @@ PC에서 리셋 사이트 ─▶ 리셋: HP 0 → 레벨 1부터, 수집품 삭�
   서버: `profiles.hard_mode`/`prev_hard_mode`/`hard_mode_changed_on`, `app_private.hard_mode_on`,
   `public.set_hard_mode`, `public.get_hard_mode`.
 
+**실패한 날 다음 날 유튜브 금지 (2026-12-20)**
+
+- 정산에서 목표를 하나라도 못 채웠으면, 그 정산 직후부터 다음 정산까지(게임 날 하루 종일) PC에서 유튜브 창을
+  자유 시간에도 5초 뒤에 내린다. 공부 영상(`web:youtube-study`)은 허용한다. 감점은 평소 규칙 그대로다.
+- 아이폰은 단축어로 앱을 막을 수 없어 평소 규칙 그대로 둔다(PC만 차단).
+- 서버: `app_private.banned_keys_on`(전날 `day_settlements.success = false`가 있으면 `web:youtube`),
+  `get_blocking_state.banned_keys`. 판단은 서버만 하고, PC는 받은 키를 차단만 한다.
+
 **공부 영상 (PC 유튜브, 캐릭터 탭에서 키워드 관리)**
 
 - 도메인 공부처럼 유튜브가 꼭 필요한 경우를 위한 장치. PC에서 유튜브 창 제목에 내 **공부 키워드**가 있으면
