@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Button, Easing, Image, ImageBackground, Modal, StyleSheet, Text, View } from 'react-native';
+import { Animated, Button, Easing, Image, ImageBackground, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { CollectionEntry, StatEvent } from '@rpg/api';
 import { FX, RARITY_COLOR, RARITY_LABEL, SCENE, collectibleImage } from '@/features/art/images';
 import { eventLabel } from '@/features/character/eventLabels';
@@ -9,6 +9,8 @@ import type { Reveal } from './useSettlementReveal';
 
 const STAGGER_MS = 350;
 const CHEST_OPENS_AT_MS = 900;
+/** Only the latest results get a row; older ones are counted in one line. */
+const MAX_ROWS = 6;
 
 function useEntrance(index: number) {
   const v = useRef(new Animated.Value(0)).current;
@@ -127,34 +129,43 @@ function Chest() {
 /** "While you were away" scene: settlement results and new collectibles, revealed one by one. */
 export function SettlementReveal({ reveal, onClose }: { reveal: Reveal | null; onClose: () => void }) {
   if (!reveal) return null;
-  const n = reveal.events.length;
+  // after a long absence the list can be long: keep the latest rows and always reach "확인"
+  const hidden = Math.max(0, reveal.events.length - MAX_ROWS);
+  const shown = reveal.events.slice(hidden);
+  const n = shown.length;
   return (
     <Modal transparent animationType="fade" visible onRequestClose={onClose}>
       <ImageBackground source={SCENE.dawn} style={styles.backdrop} resizeMode="cover">
         <View style={styles.shade} />
-        <View style={styles.panel}>
-          <Chest />
-          <Text style={styles.title}>정산 결과</Text>
-          {reveal.events.map((e, i) => (
-            <ResultRow key={`${e.occurredAt}-${i}`} event={e} index={i} />
-          ))}
-          {reveal.newItems.length > 0 ? <Text style={styles.subtitle}>새로 얻은 수집품</Text> : null}
-          <View style={styles.items}>
-            {reveal.newItems.map((item, i) => (
-              <ItemPop key={item.id} item={item} index={n + i} />
+        <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
+          <View style={styles.panel}>
+            <Chest />
+            <Text style={styles.title}>정산 결과</Text>
+            {hidden > 0 ? <Text style={styles.more}>이전 결과 {hidden}개는 캐릭터 탭 기록에서 볼 수 있어요</Text> : null}
+            {shown.map((e, i) => (
+              <ResultRow key={`${e.occurredAt}-${i}`} event={e} index={i} />
             ))}
+            {reveal.newItems.length > 0 ? <Text style={styles.subtitle}>새로 얻은 수집품</Text> : null}
+            <View style={styles.items}>
+              {reveal.newItems.map((item, i) => (
+                <ItemPop key={item.id} item={item} index={n + i} />
+              ))}
+            </View>
+            <View style={styles.button}>
+              <Button title="확인" onPress={onClose} />
+            </View>
           </View>
-          <View style={styles.button}>
-            <Button title="확인" onPress={onClose} />
-          </View>
-        </View>
+        </ScrollView>
       </ImageBackground>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: '#1a1530' },
+  backdrop: { flex: 1, backgroundColor: '#1a1530' },
+  scroll: { flex: 1 },
+  scrollContent: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 20, paddingBottom: 40 },
+  more: { color: '#ffffffb0', textAlign: 'center', fontSize: 13 },
   shade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(10, 12, 30, 0.6)' },
   chestBox: { height: 160, alignItems: 'center', justifyContent: 'center' },
   chest: { width: 150, height: 150 },
