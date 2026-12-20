@@ -3,7 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+    <!-- maximum-scale=1: iOS Safari zooms in on a focused input under 16px and stays zoomed. Pinch zoom still works. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, shrink-to-fit=no, viewport-fit=cover" />
     <title>Hourforge</title>
     <meta name="description" content="목표 공부 시간을 채우면 성장하는 RPG" />
     <meta name="theme-color" content="#17130f" />
@@ -33,6 +34,12 @@
       body,
       #root {
         background-color: #17130f;
+      }
+      /* 16px or more: iOS does not zoom in when such an input gets focus. */
+      input,
+      textarea,
+      select {
+        font-size: max(16px, 1em) !important;
       }
       #root {
         display: flex;
