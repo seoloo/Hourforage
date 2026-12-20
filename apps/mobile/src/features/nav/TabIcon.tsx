@@ -21,9 +21,30 @@ const webBarSize =
       ({ height: `calc(62px + ${BOTTOM_GAP})`, paddingBottom: BOTTOM_GAP } as unknown as { height: number; paddingBottom: number })
     : {};
 
+/**
+ * The same for the top: the home-screen app can report a 0 safe-area inset at
+ * launch, and the header then hides under the status bar. On the web the header
+ * takes the inset from CSS env() (64px is the web header's own height).
+ */
+const TOP_GAP = 'env(safe-area-inset-top, 0px)';
+export const WEB_HEADER_INSET =
+  Platform.OS === 'web'
+    ? // CSS strings pass straight through react-native-web; RN's types only know numbers.
+      {
+        headerStatusBarHeight: TOP_GAP as unknown as number,
+        headerHeight: `calc(64px + ${TOP_GAP})` as unknown as number,
+      }
+    : null;
+
 /** Shared look for the tab screens: bronze header and tile tab bar, parchment pages, cross-fade between tabs. */
 export const TAB_THEME = {
-  headerStyle: { backgroundColor: C.head, borderBottomWidth: 2, borderBottomColor: C.gold },
+  headerStyle: {
+    backgroundColor: C.head,
+    borderBottomWidth: 2,
+    borderBottomColor: C.gold,
+    ...(WEB_HEADER_INSET ? { height: WEB_HEADER_INSET.headerHeight } : {}),
+  },
+  ...(WEB_HEADER_INSET ? { headerStatusBarHeight: WEB_HEADER_INSET.headerStatusBarHeight } : {}),
   headerTintColor: C.text,
   headerTitleStyle: { fontFamily: F.title, fontWeight: '800' as const },
   sceneStyle: { backgroundColor: '#efe6d4' },
