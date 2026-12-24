@@ -28,11 +28,14 @@ type Kind = 'study' | 'steps' | 'run';
 export function NewGoalForm({
   localDay,
   minutesLeftInDay,
+  maxHp,
   onCreated,
   onCancel,
 }: {
   localDay: string;
   minutesLeftInDay: number;
+  /** the character's max HP, for the failure preview */
+  maxHp: number;
   onCreated: () => void;
   onCancel: () => void;
 }) {
@@ -61,7 +64,7 @@ export function NewGoalForm({
     Number.isInteger(hoursNum) && hoursNum >= BALANCE.bossMinHours && hoursNum <= BALANCE.bossMaxHours;
   const earliest = addDays(localDay, BALANCE.bossMinDays);
   const validDate = ISO_DAY.test(deadline) && deadline >= earliest;
-  const failHp = settleGoalDay({ targetMinutes: target, studiedMinutes: 0, streak: 0, maxHp: BALANCE.baseMaxHp }).hpDelta;
+  const failHp = settleGoalDay({ targetMinutes: target, studiedMinutes: 0, streak: 0, maxHp }).hpDelta;
   const tight = !exercise && target > minutesLeftInDay;
   const ready =
     name.length > 0 && name.length <= TITLE_MAX && (!withBoss || (validHours && (!exam || validDate))) && !busy;
@@ -123,7 +126,7 @@ export function NewGoalForm({
       {runGoal ? (
         <Text style={styles.note}>
           나이키 런 클럽이 건강 앱에 남긴 달리기 거리를 월~일 합계로 재고, 일요일 정산에서 못 채웠으면 그날 실패예요. 다음 주
-          월요일부터 시작하고, 바꾼 거리도 다음 주부터 적용돼요. 일시 중단은 없어요.
+          월요일부터 시작하고, 바꾼 거리도 다음 주부터 적용돼요. 일시 중단은 다음 주부터 주 단위로 할 수 있어요.
         </Text>
       ) : null}
       <Text style={styles.step}>1. {exercise ? '목표 이름' : '무엇을 공부하나요?'}</Text>

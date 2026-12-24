@@ -60,11 +60,20 @@ check('no boss on a step goal', await fails(() => asUser(db, U, 'select public.s
 // ---- weekly running --------------------------------------------------------
 const run = (await asUser(db, U, `insert into public.goals (title, kind) values ('러닝', 'run') returning id`)).rows[0].id;
 check('no session on a running goal', await fails(() => asUser(db, U, 'select public.start_session($1, $2)', [run, pwa])));
-check('no pause on a running goal', await fails(() => asUser(db, U, 'select public.pause_goal($1)', [run])));
 const runFrom = (await asUser(db, U, 'select public.set_run_commitment($1, 100)::text d', [run])).rows[0].d; // 10 km
 const monday = (await one('select app_private.week_start($1::date)::text d', [today])).d;
 const nextMonday = (await one(`select (app_private.week_start($1::date) + 7)::text d`, [today])).d;
 check('weekly distance starts next Monday', runFrom === nextMonday, { runFrom, nextMonday });
+
+// a running goal rests whole weeks only, from next Monday
+const sunday = (n) => one(`select (app_private.week_start($1::date) + $2::int * 7 + 6)::text d`, [today, n]).then((r) => r.d);
+const pauseRun = (last) => asUser(db, U, 'select public.pause_goal($1, $2)::text d', [run, last]);
+check('a last day inside a week is refused', await fails(async () => pauseRun((await one(`select ($1::date + 8)::text d`, [monday])).d)));
+check('this week cannot be rested', await fails(async () => pauseRun(await sunday(0))));
+check('a pause starts next Monday', (await pauseRun(await sunday(1))).rows[0].d === nextMonday);
+check('next Sunday rests', (await one('select app_private.target_minutes_for($1, $2::date) t', [run, await sunday(1)])).t === null);
+await asUser(db, U, 'select public.resume_goal($1)', [run]);
+check('a pause not started is cancelled', (await one('select count(*)::int n from public.goal_pauses where goal_id = $1', [run])).n === 0);
 
 // running reports: today's calendar-day distance, highest kept, summed over the week
 const cal = (await one(`select (now() at time zone 'Asia/Seoul')::date::text d`)).d;

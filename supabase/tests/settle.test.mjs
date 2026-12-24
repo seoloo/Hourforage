@@ -1,5 +1,5 @@
 // One settlement a day, however many goals (20261207150000_one_settlement_per_day.sql).
-import { setup, newUser, asUser, check, done } from './harness.mjs';
+import { setCapFrom, setup, newUser, asUser, check, done } from './harness.mjs';
 
 const db = await setup();
 
@@ -63,7 +63,7 @@ const l = await events(L);
 // missing 0 + 60 + 15 = 75 minutes: 3 blocks; two of three 60-minute goals short
 check('one day_fail event', l.length === 1 && l[0].reason === 'day_fail', l);
 // partial XP: 3 hours = 6 blocks, 600 * 1.5 = 900 XP, one goal of three kept: 900 * 1/3 * 50% = 150
-check('-(10 + 15 * 3) scaled by the missed share 120/180: -37, +150 XP partial', l[0]?.hp_delta === -37 && l[0].xp_delta === 150, l[0]);
+check('-(10 + 15 * 3) * 120/180 = -37, capped at 30% of max HP: -30, +150 XP partial', l[0]?.hp_delta === -30 && l[0].xp_delta === 150, l[0]);
 check('no collectible on failure', (await db.query('select count(*)::int n from public.user_collectibles where user_id = $1', [L])).rows[0].n === 0);
 const ld = await dayDetail(L);
 check('history: two goals short, 75 minutes missing', ld?.failed_goals === 2 && ld.missing_minutes === 75, ld);
@@ -79,5 +79,13 @@ const m = await events(M);
 check('one of three goals empty: -(10 + 15 * 2) * 60 / 180 = -13.3 -> -14', m[0]?.reason === 'day_fail' && m[0].hp_delta === -14, m);
 check('two of three kept: 900 * 2/3 * 50% = +300 XP', m[0]?.xp_delta === 300, m);
 const a = await events(A);
-check('every goal empty: full damage -(10 + 15 * 6) = -100, no XP', a[0]?.hp_delta === -100 && a[0].xp_delta === 0, a);
+check('every goal empty: -(10 + 15 * 6) = -100 capped at 30, no XP', a[0]?.hp_delta === -30 && a[0].xp_delta === 0, a);
+// --- days before the start date are charged in full
+await setCapFrom(db, '2999-01-01');
+const B = '51515151-0000-0000-0000-000000000005';
+await setupUser(B, [0, 0, 0]);
+await db.query('select app_private.settle_due_days()');
+const b = await events(B);
+// level 1 has 100 HP: the full -100 kills
+check('before the cap starts: full damage', b[0]?.hp_delta === -100, b);
 done();

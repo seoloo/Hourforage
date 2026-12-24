@@ -63,7 +63,15 @@ export function goalPausedOn(goal: Goal, day: string): boolean {
  */
 export function goalPauseOpen(goal: Goal, today: string): boolean {
   const p = goal.pause;
-  return p !== null && (p.until === null || p.until > addDays(today, 1));
+  // a weekly goal comes back on a Monday: a pause ending next Monday is already resumed
+  const back = isRunGoal(goal) ? nextMonday(today) : addDays(today, 1);
+  return p !== null && (p.until === null || p.until > back);
+}
+
+/** The Monday after `day`. */
+function nextMonday(day: string): string {
+  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay(); // 0 = Sunday
+  return addDays(day, 7 - ((weekday + 6) % 7));
 }
 
 interface GoalRow {

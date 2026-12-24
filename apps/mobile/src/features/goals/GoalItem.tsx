@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { BALANCE, addDays, commitmentXp, kmToMinutes, minutesToKm, minutesToSteps, settleGoalDay, stepsToMinutes } from '@rpg/core';
+import { addDays, commitmentXp, kmToMinutes, minutesToKm, minutesToSteps, settleGoalDay, stepsToMinutes } from '@rpg/core';
 import { errorText, goalPauseOpen, goalPausedOn, isRunGoal, isStepGoal, type Goal } from '@rpg/api';
 import { api } from '@/lib/api';
 import { formatDay, formatGoalAmount, formatMinutes } from '@/lib/format';
 import { KmTargetPicker } from './KmTargetPicker';
 import { PausePanel } from './PausePanel';
+import { RunPausePanel } from './RunPausePanel';
 import type { GoalPlan } from './plan';
 import { SmallButton } from './SmallButton';
 import { StepTargetPicker } from './StepTargetPicker';
@@ -28,6 +29,7 @@ export function GoalItem({
   goal,
   plan,
   localDay,
+  maxHp,
   boss,
   examCleared = false,
   onChanged,
@@ -35,6 +37,8 @@ export function GoalItem({
   goal: Goal;
   plan: GoalPlan;
   localDay: string;
+  /** the character's max HP, for the failure preview */
+  maxHp: number;
   /** the goal's exam boss: its card and plan editor, or the summon form */
   boss?: ReactNode;
   /** exam date reached with the planned hours filled: "achieved" finishes it today */
@@ -97,7 +101,9 @@ export function GoalItem({
     run(
       () => api.goals.pause(goal.id, lastDay),
       (from) =>
-        lastDay
+        runGoal
+          ? `${formatDay(from)}부터 ${lastDay ? `${formatDay(lastDay)}까지 ` : ''}쉬어요. 이번 주 약속은 그대로예요.`
+          : lastDay
           ? `${from > localDay ? `${formatDay(from)}부터 ` : ''}${formatDay(lastDay)}까지 쉬고 ${formatDay(addDays(lastDay, 1))}부터 자동으로 다시 시작해요. 오늘 약속은 그대로예요.`
           : `${formatDay(from)}부터 쉬어요. 오늘 할 일과 정산에서 빠집니다. 오늘 약속은 그대로예요.`,
       '일시 중단하지 못했습니다.',
@@ -112,7 +118,7 @@ export function GoalItem({
       '다시 시작하지 못했습니다.',
     );
 
-  const failHp = settleGoalDay({ targetMinutes: target, studiedMinutes: 0, streak: 0, maxHp: BALANCE.baseMaxHp }).hpDelta;
+  const failHp = settleGoalDay({ targetMinutes: target, studiedMinutes: 0, streak: 0, maxHp }).hpDelta;
 
   return (
     <View style={[styles.card, closing && styles.cardClosing]}>
@@ -143,7 +149,7 @@ export function GoalItem({
       {!closing && panel === 'none' ? (
         <View style={styles.actions}>
           <SmallButton label={stepGoal ? '목표량 바꾸기' : runGoal ? '주간 거리 바꾸기' : '하루 시간 바꾸기'} onPress={() => setPanel('time')} />
-          {runGoal ? null : pauseOpen ? (
+          {pauseOpen ? (
             <>
               <SmallButton
                 label={restingToday ? '다시 시작' : '일시 중단 취소'}
@@ -191,7 +197,17 @@ export function GoalItem({
         </View>
       ) : null}
 
-      {panel === 'pause' ? (
+      {panel === 'pause' && runGoal ? (
+        <RunPausePanel
+          pause={pauseOpen ? goal.pause : null}
+          localDay={localDay}
+          busy={busy}
+          onPause={(lastDay) => void pause(lastDay)}
+          onCancel={() => setPanel('none')}
+        />
+      ) : null}
+
+      {panel === 'pause' && !runGoal ? (
         <PausePanel
           pause={pauseOpen ? goal.pause : null}
           localDay={localDay}

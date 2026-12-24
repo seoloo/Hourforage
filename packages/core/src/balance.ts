@@ -46,6 +46,8 @@ export const BALANCE = {
   // a failed day still pays this % of the commitment XP for the goals kept (their share)
   partialXpPercent: 50,
   failDamagePerMissedBlock: 15,
+  /** a failed day never costs more than this share of max HP, rounded up */
+  failDamageCapPercent: 30,
 
   // distraction (other apps)
   distractionDamagePerMinuteInSession: 2,

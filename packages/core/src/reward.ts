@@ -2,6 +2,11 @@ import { BALANCE as B } from './balance';
 import { blocksFor } from './commitment';
 import type { DayInput, DistractionContext, GoalDayInput, GoalDayResult } from './types';
 
+/** The most one failed day can cost: a share of max HP, rounded up. */
+export function failDamageCap(maxHp: number): number {
+  return Math.ceil((maxHp * B.failDamageCapPercent) / 100);
+}
+
 /** HP a successful day heals: a share of max HP, rounded up. Mirrors app_private.settle_user_day. */
 export function successHpRegen(maxHp: number): number {
   return Math.ceil((maxHp * B.successHpRegenPercent) / 100);
@@ -54,7 +59,7 @@ export function comboBonusXp(sessions: readonly (readonly boolean[])[]): number 
  * A failure costs the base damage once plus the missed blocks of all goals,
  * scaled by the missed goals' share of the day's promise (their summed targets
  * over all targets, rounded up), so kept goals soften it; one goal or every goal
- * missed costs the full amount. The goals kept still earn partialXpPercent of the
+ * missed costs the full amount. No day costs more than failDamageCap(maxHp). The goals kept still earn partialXpPercent of the
  * commitment XP for their share of the promise (no overtime, combo, HP regen or
  * collectible). Mirrors app_private.settle_user_day.
  */
@@ -92,7 +97,7 @@ export function settleDay(input: DayInput): GoalDayResult {
   return {
     success,
     xpDelta: Math.round((fullXp * (target - failed) * B.partialXpPercent) / (target * 100)),
-    hpDelta: -Math.ceil((fullDamage * failed) / target),
+    hpDelta: -Math.min(Math.ceil((fullDamage * failed) / target), failDamageCap(input.maxHp)),
     missedBlocks,
     overtimeBlocks: 0,
     comboXp: 0,

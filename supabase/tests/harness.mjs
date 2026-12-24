@@ -35,7 +35,16 @@ export async function setup({ skip = [] } = {}) {
       throw new Error(`migration ${f} failed: ${e.message}`);
     }
   }
+  // The damage cap starts on a fixed date; tests settle days relative to now, so it is always on here.
+  const cap = await db.query(`select to_regprocedure('app_private.fail_damage_cap_from()') is not null as has`);
+  if (cap.rows[0].has) await setCapFrom(db, '2000-01-01');
   return db;
+}
+
+/** Moves the first game day the failed-day damage cap applies to. */
+export async function setCapFrom(db, day) {
+  await db.exec(`create or replace function app_private.fail_damage_cap_from() returns date
+    language sql immutable set search_path = '' as $f$ select date '${day}' $f$`);
 }
 
 /**

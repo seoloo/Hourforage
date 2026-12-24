@@ -47,7 +47,8 @@ describe('settleGoalDay', () => {
 
   it('hits hardest when nothing was done', () => {
     const r = settleGoalDay({ targetMinutes: 120, studiedMinutes: 0, streak: 0, maxHp: 100 });
-    expect(r.hpDelta).toBe(-(10 + 15 * 4));
+    // -(10 + 15 * 4) = -70, capped at 30% of max HP
+    expect(r.hpDelta).toBe(-30);
   });
 });
 
@@ -146,9 +147,10 @@ describe('settleDay', () => {
         { targetMinutes: 60, studiedMinutes: 45 },
       ],
       streak: 0,
-      maxHp: 100,
+      maxHp: 300,
     });
-    // 60 + 60 + 15 = 135 minutes missing: 5 blocks, every goal short: full damage
+    // 60 + 60 + 15 = 135 minutes missing: 5 blocks, every goal short: full damage -85
+    // (a max HP high enough that the cap stays out of the way)
     expect(r.hpDelta).toBe(-(10 + 15 * 5));
   });
 
@@ -192,5 +194,19 @@ describe('comboBonusXp', () => {
     const failed = settleGoalDay({ targetMinutes: 60, studiedMinutes: 30, streak: 0, maxHp: 100, comboXp: 10 });
     expect(failed.xpDelta).toBe(0);
     expect(failed.comboXp).toBe(0);
+  });
+});
+
+describe('failed-day damage cap', () => {
+  const failed = (targetMinutes: number, maxHp: number) =>
+    settleGoalDay({ targetMinutes, studiedMinutes: 0, streak: 0, comboXp: 0, maxHp }).hpDelta;
+
+  it('never costs more than 30% of max HP, rounded up', () => {
+    expect(failed(190, 135)).toBe(-41);
+    expect(failed(720, 100)).toBe(-30);
+  });
+
+  it('leaves smaller penalties alone', () => {
+    expect(failed(30, 100)).toBe(-25);
   });
 });

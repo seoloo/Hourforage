@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
+import { BALANCE } from '@rpg/core';
 import { goalOpenOn, goalPausedOn, isStepGoal } from '@rpg/api';
 import { examCleared } from '@/features/goals/examCleared';
 import { GoalBossSlot } from '@/features/goals/GoalBossSlot';
@@ -9,6 +10,7 @@ import { NewGoalForm } from '@/features/goals/NewGoalForm';
 import { goalPlan } from '@/features/goals/plan';
 import { useGoalBook } from '@/features/goals/useGoalBook';
 import { useBosses } from '@/features/boss/useBosses';
+import { useCharacter } from '@/features/character/useCharacter';
 
 /**
  * The goal hub: every goal with its exam boss and everything that can be
@@ -18,6 +20,7 @@ import { useBosses } from '@/features/boss/useBosses';
 export default function GoalHubScreen() {
   const { book, error, refresh } = useGoalBook();
   const bosses = useBosses();
+  const maxHp = useCharacter().character?.maxHp ?? BALANCE.baseMaxHp;
   const [adding, setAdding] = useState(false);
 
   const refreshBosses = bosses.refresh;
@@ -44,6 +47,7 @@ export default function GoalHubScreen() {
         goal={g}
         plan={goalPlan(book.commitments, g.id, book.localDay)}
         localDay={book.localDay}
+        maxHp={maxHp}
         examCleared={boss !== null && examCleared(boss)}
         boss={isStepGoal(g) ? undefined : <GoalBossSlot goal={g} boss={boss} onChanged={refreshAll} />}
         onChanged={refreshAll}
@@ -58,6 +62,7 @@ export default function GoalHubScreen() {
           <NewGoalForm
             localDay={book.localDay}
             minutesLeftInDay={book.minutesLeftInDay}
+            maxHp={maxHp}
             onCreated={refreshAll}
             onCancel={() => setAdding(false)}
           />

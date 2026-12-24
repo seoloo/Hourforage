@@ -54,19 +54,19 @@ await db.query('update public.character_state set next_hero_from = $2::date wher
 await db.query('select app_private.settle_due_days()');
 const mage = await row('ink_mage');
 c = await live();
-check("yesterday's fail landed on the old hero", mage.level === 6 && mage.hp === 90 - 40, mage);
+check("yesterday's fail landed on the old hero", mage.level === 6 && mage.hp === 90 - 38, mage); // -40, capped at 30% of 125
 check('the new hero plays now, untouched', c.hero_id === 'cat_thief' && c.level === 1 && c.hp === 100 && c.next_hero_id === null, c);
 
 // --- penalties now hit the new hero only
 await db.query(`select app_private.apply_stat_event($1, 0, -15, 'signal_lost')`, [U]);
-check('damage hits the current hero', (await live()).hp === 85 && (await row('ink_mage')).hp === 50);
+check('damage hits the current hero', (await live()).hp === 85 && (await row('ink_mage')).hp === 52);
 
 // --- switching back restores the saved numbers and saves the other's
 await call(U, `select public.choose_hero('ink_mage')`);
 await db.query('update public.character_state set next_hero_from = $2::date where user_id = $1', [U, today]);
 await db.query('select app_private.settle_due_days()');
 c = await live();
-check('back to the first hero as it was', c.hero_id === 'ink_mage' && c.level === 6 && c.hp === 50, c);
+check('back to the first hero as it was', c.hero_id === 'ink_mage' && c.level === 6 && c.hp === 52, c);
 check('the other hero kept its HP', (await row('cat_thief')).hp === 85);
 
 // --- streak stays with the account
